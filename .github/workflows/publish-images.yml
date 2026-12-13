@@ -12,6 +12,7 @@ on:
       - "sql/**"
       - "docker-compose*.yml"
       - ".env*.example"
+      - ".github/maven-settings.xml"
       - ".github/workflows/publish-images.yml"
   workflow_dispatch:
 
@@ -42,9 +43,14 @@ jobs:
           cache: maven
           cache-dependency-path: "backend/**/pom.xml"
 
+      - name: Configure Maven Central mirror (avoid HTTP 429 on shared runners)
+        run: |
+          mkdir -p ~/.m2
+          cp "$GITHUB_WORKSPACE/.github/maven-settings.xml" ~/.m2/settings.xml
+
       - name: Run backend Maven unit tests
         working-directory: ./backend
-        run: ./mvnw -B test
+        run: ./mvnw -B -ntp test
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4

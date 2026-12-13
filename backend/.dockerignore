@@ -1,6 +1,5 @@
 # 忽略本地编译产物、缓存、日志与数据目录，减小 Docker 构建上下文
 **/target/
-.mvn/
 mvnw
 mvnw.cmd
 data/

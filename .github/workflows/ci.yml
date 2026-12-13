@@ -37,8 +37,13 @@ jobs:
           cache: maven
           cache-dependency-path: "backend/**/pom.xml"
 
+      - name: Configure Maven Central mirror (avoid HTTP 429 on shared runners)
+        run: |
+          mkdir -p ~/.m2
+          cp "$GITHUB_WORKSPACE/.github/maven-settings.xml" ~/.m2/settings.xml
+
       - name: Compile, test and package all Maven modules
-        run: ./mvnw -B clean test package
+        run: ./mvnw -B -ntp clean test package
 
       - name: Verify Spring Boot executable JAR artifacts
         run: |

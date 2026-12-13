@@ -7,9 +7,47 @@
 # -------------------- 阶段 1：Maven 多模块统一编译打包 --------------------
 FROM maven:3.9.9-eclipse-temurin-17 AS builder
 
+# 默认优先走 Google Cloud Maven Central 镜像（规避云端 CI 访问 repo.maven.apache.org 触发 429 限流），
+# 国内服务器本地构建可通过 --build-arg MAVEN_MIRROR_URL=https://maven.aliyun.com/repository/public/ 切换加速源
+ARG MAVEN_MIRROR_URL=https://maven-central.storage-download.googleapis.com/maven2/
+
+ENV MAVEN_OPTS="-Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.interval=10000 -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000 -Daether.connector.basic.threads=3 -Dhttp.keepAlive=true"
+
 WORKDIR /build
 
+RUN mkdir -p /root/.m2 \
+    && printf '%s\n' \
+      '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"' \
+      '          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' \
+      '          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">' \
+      '  <profiles>' \
+      '    <profile>' \
+      '      <id>maven-mirror-primary</id>' \
+      '      <repositories>' \
+      '        <repository>' \
+      '          <id>central-cloud-mirror</id>' \
+      "          <url>${MAVEN_MIRROR_URL}</url>" \
+      '          <releases><enabled>true</enabled></releases>' \
+      '          <snapshots><enabled>false</enabled></snapshots>' \
+      '        </repository>' \
+      '      </repositories>' \
+      '      <pluginRepositories>' \
+      '        <pluginRepository>' \
+      '          <id>central-cloud-plugin-mirror</id>' \
+      "          <url>${MAVEN_MIRROR_URL}</url>" \
+      '          <releases><enabled>true</enabled></releases>' \
+      '          <snapshots><enabled>false</enabled></snapshots>' \
+      '        </pluginRepository>' \
+      '      </pluginRepositories>' \
+      '    </profile>' \
+      '  </profiles>' \
+      '  <activeProfiles>' \
+      '    <activeProfile>maven-mirror-primary</activeProfile>' \
+      '  </activeProfiles>' \
+      '</settings>' > /root/.m2/settings.xml
+
 # 先分层复制全部 POM 文件，充分利用 Docker 层缓存加速日常代码提交构建
+COPY .mvn ./.mvn
 COPY pom.xml ./pom.xml
 COPY auto-x-common/pom.xml ./auto-x-common/pom.xml
 COPY auto-x-api/pom.xml ./auto-x-api/pom.xml
@@ -21,7 +59,7 @@ COPY auto-x-ai/pom.xml ./auto-x-ai/pom.xml
 COPY auto-x-server/pom.xml ./auto-x-server/pom.xml
 COPY auto-x-xhs-worker/pom.xml ./auto-x-xhs-worker/pom.xml
 
-RUN mvn -B -q dependency:go-offline || true
+RUN mvn -B -ntp -q dependency:go-offline || true
 
 # 复制全部模块源码并打包两个可执行 Spring Boot Fat JAR
 COPY auto-x-common/src ./auto-x-common/src
@@ -34,7 +72,7 @@ COPY auto-x-ai/src ./auto-x-ai/src
 COPY auto-x-server/src ./auto-x-server/src
 COPY auto-x-xhs-worker/src ./auto-x-xhs-worker/src
 
-RUN mvn -B clean package -DskipTests
+RUN mvn -B -ntp clean package -DskipTests
 
 
 # -------------------- 目标镜像 1：主后端聚合服务（无浏览器依赖） --------------------
