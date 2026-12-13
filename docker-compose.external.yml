@@ -1,0 +1,36 @@
+# ============================================================================
+# 外部基础设施覆盖配置（docker-compose.external.yml）
+# 适用场景：已有独立的外部 PostgreSQL 与 Nacos 3 服务，无需在本机启动 postgres / nacos 容器。
+# 启动命令：docker compose --env-file .env.external -f docker-compose.yml -f docker-compose.external.yml up -d backend xhs-worker frontend
+# ============================================================================
+services:
+  postgres:
+    profiles:
+      - local-infra-disabled
+
+  nacos:
+    profiles:
+      - local-infra-disabled
+
+  backend:
+    depends_on: !reset []
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:?请在环境变量中配置外部 POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      NACOS_SERVER_ADDR: ${NACOS_SERVER_ADDR:?请在环境变量中配置外部 NACOS_SERVER_ADDR}
+    ports: !override
+      - "${BACKEND_BIND_IP:-0.0.0.0}:${BACKEND_HOST_PORT:-8200}:8200"
+    restart: always
+
+  xhs-worker:
+    depends_on: !reset []
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:?请在环境变量中配置外部 POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      NACOS_SERVER_ADDR: ${NACOS_SERVER_ADDR:?请在环境变量中配置外部 NACOS_SERVER_ADDR}
+    ports: !override
+      - "${XHS_WORKER_BIND_IP:-0.0.0.0}:${XHS_WORKER_HOST_PORT:-8006}:8006"
+    restart: always
+
+  frontend:
+    restart: always

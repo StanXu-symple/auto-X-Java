@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.autox</groupId>
+        <artifactId>auto-x-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>auto-x-server</artifactId>
+    <packaging>jar</packaging>
+    <name>Auto-X Main Server</name>
+    <description>主后端可运行聚合服务：整合认证、轮询、Skills、AI 创作与智能体、QQ 渠道模块，基于 Nacos 3 与 OpenFeign 协同小红书独立执行器</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-auth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-poller</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-qq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-skill</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-ai</artifactId>
+        </dependency>
+
+        <!-- Spring Cloud Nacos 3 服务发现与配置中心 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.nacos</groupId>
+            <artifactId>nacos-client</artifactId>
+        </dependency>
+
+        <!-- OpenFeign 服务间通信与客户端负载均衡 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+
+        <!-- PostgreSQL JDBC 驱动（严禁引入内存数据库） -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

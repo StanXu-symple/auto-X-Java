@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.qq.mapper.QqNotificationTargetMapper">
+
+    <insert id="insertTargetWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qq_notification_targets (
+            bot_id, name, group_openid, is_enabled, all_monitored_users,
+            listen_mode, initial_sync_days, message_template, template_variables,
+            created_at, updated_at
+        ) VALUES (
+            #{botId}, #{name}, #{groupOpenid}, #{isEnabled}, #{allMonitoredUsers},
+            #{listenMode}, #{initialSyncDays}, #{messageTemplate},
+            CAST(COALESCE(#{templateVariables}, '{}') AS jsonb),
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateTargetWithJson">
+        UPDATE qq_notification_targets
+        SET bot_id = #{botId},
+            name = #{name},
+            group_openid = #{groupOpenid},
+            is_enabled = #{isEnabled},
+            all_monitored_users = #{allMonitoredUsers},
+            listen_mode = #{listenMode},
+            initial_sync_days = #{initialSyncDays},
+            message_template = #{messageTemplate},
+            template_variables = CAST(COALESCE(#{templateVariables}, '{}') AS jsonb),
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectSubscribedUserIds" resultType="int">
+        SELECT monitored_user_id
+        FROM qq_target_subscriptions
+        WHERE target_id = #{targetId}
+        ORDER BY monitored_user_id ASC
+    </select>
+
+    <delete id="deleteSubscriptionsByTargetId">
+        DELETE FROM qq_target_subscriptions WHERE target_id = #{targetId}
+    </delete>
+
+    <insert id="insertSubscription">
+        INSERT INTO qq_target_subscriptions (target_id, monitored_user_id, created_at)
+        VALUES (#{targetId}, #{monitoredUserId}, #{createdAt})
+        ON CONFLICT (target_id, monitored_user_id) DO NOTHING
+    </insert>
+
+</mapper>

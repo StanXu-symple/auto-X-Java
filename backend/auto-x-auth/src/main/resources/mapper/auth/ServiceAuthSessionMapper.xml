@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.auth.mapper.ServiceAuthSessionMapper">
+
+    <select id="selectActiveByAdminId" resultType="com.autox.auth.entity.ServiceAuthSessionEntity">
+        SELECT sid, admin_id, jti, expires_at, revoked_at, revoke_reason, created_at, last_seen_at
+        FROM service_auth_sessions
+        WHERE admin_id = #{adminId}
+          AND revoked_at IS NULL
+          AND expires_at &gt; #{now}
+    </select>
+
+    <update id="revokeAllByAdminId">
+        UPDATE service_auth_sessions
+        SET revoked_at = #{revokedAt},
+            revoke_reason = #{reason}
+        WHERE admin_id = #{adminId}
+          AND revoked_at IS NULL
+    </update>
+
+</mapper>

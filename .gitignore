@@ -1,0 +1,25 @@
+# 编译产物
+**/target/
+frontend/dist/
+frontend/node_modules/
+
+# IDE 配置
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# 系统与运行日志
+.DS_Store
+logs/
+data/
+tmp/
+*.log
+*.pid
+
+# 本地敏感环境变量
+.env
+.env.local
+.env.*.local

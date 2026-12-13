@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.skill.mapper.AiSkillMapper">
+
+    <insert id="insertBuiltinSkillIfAbsent">
+        INSERT INTO ai_skills (
+            id, name, description, instructions, output_schema, is_active,
+            version, source_type, content_type, created_at, updated_at
+        ) VALUES (
+            #{id}, #{name}, #{description}, #{instructions}, NULL, #{isActive},
+            #{version}, #{sourceType}, #{contentType}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <insert id="insertSkillWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_skills (
+            name, description, instructions, output_schema, is_active, version,
+            remote_skill_id, remote_skill_version, source_type, content_type,
+            source_key, source_metadata, created_at, updated_at
+        ) VALUES (
+            #{name}, #{description}, #{instructions},
+            CAST(#{outputSchema} AS jsonb),
+            #{isActive}, #{version},
+            #{remoteSkillId}, #{remoteSkillVersion}, #{sourceType}, #{contentType},
+            #{sourceKey},
+            CAST(#{sourceMetadata} AS jsonb),
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateSkillWithJson">
+        UPDATE ai_skills
+        SET name = #{name},
+            description = #{description},
+            instructions = #{instructions},
+            output_schema = CAST(#{outputSchema} AS jsonb),
+            is_active = #{isActive},
+            version = #{version},
+            remote_skill_id = #{remoteSkillId},
+            remote_skill_version = #{remoteSkillVersion},
+            source_metadata = CAST(#{sourceMetadata} AS jsonb),
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectBySourceKey" resultType="com.autox.skill.entity.AiSkillEntity">
+        SELECT *
+        FROM ai_skills
+        WHERE source_key = #{sourceKey}
+        LIMIT 1
+    </select>
+
+    <select id="selectByName" resultType="com.autox.skill.entity.AiSkillEntity">
+        SELECT *
+        FROM ai_skills
+        WHERE name = #{name}
+        LIMIT 1
+    </select>
+
+</mapper>

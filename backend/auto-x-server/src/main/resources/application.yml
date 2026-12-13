@@ -1,0 +1,75 @@
+server:
+  port: ${SERVER_PORT:8200}
+  shutdown: graceful
+
+spring:
+  application:
+    name: ${BACKEND_SERVICE_NAME:xsentinel-backend}
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  config:
+    import:
+      - optional:nacos:${NACOS_CONFIG_DATA_ID:x-sentinel-config.json}?group=${NACOS_CONFIG_GROUP:X_SENTINEL}
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${POSTGRES_HOST:127.0.0.1}:${POSTGRES_PORT:5432}/${POSTGRES_DB:xsentinel}
+    username: ${POSTGRES_USER:xsentinel}
+    password: ${POSTGRES_PASSWORD:replace-with-strong-password}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 4
+      connection-timeout: 15000
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 100MB
+  cloud:
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+      username: ${NACOS_USERNAME:nacos}
+      password: ${NACOS_PASSWORD:nacos}
+      discovery:
+        enabled: ${NACOS_DISCOVERY_ENABLED:true}
+        namespace: ${NACOS_NAMESPACE:public}
+        group: ${NACOS_GROUP:X_SENTINEL}
+        ip: ${NACOS_ADVERTISE_IP:}
+      config:
+        enabled: ${NACOS_CONFIG_ENABLED:false}
+        namespace: ${NACOS_NAMESPACE:public}
+        group: ${NACOS_CONFIG_GROUP:X_SENTINEL}
+        file-extension: json
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+
+autox:
+  security:
+    jwt-secret-key: ${JWT_SECRET_KEY:autox-default-jwt-secret-key-please-change-in-production-2026}
+    token-encryption-key: ${X_TOKEN_ENCRYPTION_KEY:autox-default-token-encryption-key-change-in-prod-2026}
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN:autox-internal-service-shared-token-2026}
+    admin-username: ${ADMIN_USERNAME:admin}
+    admin-password: ${ADMIN_PASSWORD:Admin@AutoX2026!}
+    session-ttl-seconds: ${SESSION_TTL_SECONDS:86400}
+    storage-root-dir: ${STORAGE_ROOT_DIR:./data/autox-storage}
+  poller:
+    scheduler-enabled: true
+    scan-delay-ms: 3000
+    screenshot-delay-ms: 5000
+  ai:
+    scheduler-enabled: true
+    interactive-delay-ms: 1500
+    generation-delay-ms: 3000
+    publish-delay-ms: 5000
+  qq:
+    scheduler-enabled: true
+    scan-delay-ms: 2500
+  bootstrap:
+    seed-enabled: true
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.autox: ${LOG_LEVEL:INFO}

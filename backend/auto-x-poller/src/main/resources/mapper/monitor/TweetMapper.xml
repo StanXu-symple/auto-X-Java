@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.poller.mapper.TweetMapper">
+
+    <insert id="insertTweetIdempotent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tweets (
+            tweet_id, monitored_user_id, author_id, text, tweet_type, lang,
+            conversation_id, posted_at, like_count, retweet_count, reply_count,
+            quote_count, bookmark_count, impression_count, entities, attachments,
+            referenced_tweets, raw_payload, fetched_at
+        ) VALUES (
+            #{tweetId}, #{monitoredUserId}, #{authorId}, #{text}, #{tweetType}, #{lang},
+            #{conversationId}, #{postedAt}, #{likeCount}, #{retweetCount}, #{replyCount},
+            #{quoteCount}, #{bookmarkCount}, #{impressionCount},
+            CAST(#{entities} AS jsonb),
+            CAST(#{attachments} AS jsonb),
+            CAST(#{referencedTweets} AS jsonb),
+            CAST(COALESCE(#{rawPayload}, '{}') AS jsonb),
+            #{fetchedAt}
+        )
+        ON CONFLICT (tweet_id) DO NOTHING
+    </insert>
+
+    <select id="selectByTweetId" resultType="com.autox.poller.entity.TweetEntity">
+        SELECT *
+        FROM tweets
+        WHERE tweet_id = #{tweetId}
+        LIMIT 1
+    </select>
+
+    <select id="selectRecentByMonitoredUser" resultType="com.autox.poller.entity.TweetEntity">
+        SELECT *
+        FROM tweets
+        WHERE monitored_user_id = #{monitoredUserId}
+        ORDER BY posted_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countFetchedAfter" resultType="long">
+        SELECT COUNT(1)
+        FROM tweets
+        WHERE fetched_at &gt;= #{since}
+    </select>
+
+</mapper>

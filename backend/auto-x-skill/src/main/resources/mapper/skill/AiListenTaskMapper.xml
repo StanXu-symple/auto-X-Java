@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.skill.mapper.AiListenTaskMapper">
+
+    <insert id="insertTaskWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_listen_tasks (
+            owner_admin_id, name, desired_state, queue_hold_reason, all_monitored_users,
+            listen_mode, auto_publish_channels, qq_bot_id, qq_group_openids, feature_code,
+            config_version, activated_at, effective_from, initial_sync_days,
+            initial_backfill_from, initial_backfill_to, archived_at,
+            max_attempts_override, language_override, tone_override, max_output_tokens_override,
+            created_at, updated_at
+        ) VALUES (
+            #{ownerAdminId}, #{name}, #{desiredState}, #{queueHoldReason}, #{allMonitoredUsers},
+            #{listenMode},
+            CAST(COALESCE(#{autoPublishChannels}, '[]') AS jsonb),
+            #{qqBotId},
+            CAST(COALESCE(#{qqGroupOpenids}, '[]') AS jsonb),
+            #{featureCode}, #{configVersion}, #{activatedAt}, #{effectiveFrom}, #{initialSyncDays},
+            #{initialBackfillFrom}, #{initialBackfillTo}, #{archivedAt},
+            #{maxAttemptsOverride}, #{languageOverride}, #{toneOverride}, #{maxOutputTokensOverride},
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateTaskWithJson">
+        UPDATE ai_listen_tasks
+        SET name = #{name},
+            desired_state = #{desiredState},
+            queue_hold_reason = #{queueHoldReason},
+            all_monitored_users = #{allMonitoredUsers},
+            listen_mode = #{listenMode},
+            auto_publish_channels = CAST(COALESCE(#{autoPublishChannels}, '[]') AS jsonb),
+            qq_bot_id = #{qqBotId},
+            qq_group_openids = CAST(COALESCE(#{qqGroupOpenids}, '[]') AS jsonb),
+            config_version = #{configVersion},
+            activated_at = #{activatedAt},
+            effective_from = #{effectiveFrom},
+            archived_at = #{archivedAt},
+            max_attempts_override = #{maxAttemptsOverride},
+            language_override = #{languageOverride},
+            tone_override = #{toneOverride},
+            max_output_tokens_override = #{maxOutputTokensOverride},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectSubscribedUserIds" resultType="int">
+        SELECT monitored_user_id
+        FROM ai_listen_task_subscriptions
+        WHERE task_id = #{taskId}
+        ORDER BY monitored_user_id ASC
+    </select>
+
+    <delete id="deleteSubscriptionsByTaskId">
+        DELETE FROM ai_listen_task_subscriptions WHERE task_id = #{taskId}
+    </delete>
+
+    <insert id="insertSubscription">
+        INSERT INTO ai_listen_task_subscriptions (task_id, monitored_user_id, effective_from, created_at)
+        VALUES (#{taskId}, #{monitoredUserId}, #{effectiveFrom}, #{createdAt})
+        ON CONFLICT (task_id, monitored_user_id) DO NOTHING
+    </insert>
+
+    <select id="selectOrderedSkillIds" resultType="int">
+        SELECT skill_id
+        FROM ai_listen_task_skills
+        WHERE task_id = #{taskId}
+        ORDER BY priority ASC
+    </select>
+
+    <delete id="deleteTaskSkillsByTaskId">
+        DELETE FROM ai_listen_task_skills WHERE task_id = #{taskId}
+    </delete>
+
+    <insert id="insertTaskSkill">
+        INSERT INTO ai_listen_task_skills (task_id, skill_id, priority)
+        VALUES (#{taskId}, #{skillId}, #{priority})
+        ON CONFLICT (task_id, skill_id) DO UPDATE SET priority = EXCLUDED.priority
+    </insert>
+
+    <insert id="insertBackfillWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_listen_task_backfills (
+            task_id, request_id, from_at, to_at, config_snapshot, status,
+            scanned_count, enqueued_count, created_at, updated_at
+        ) VALUES (
+            #{taskId}, #{requestId}, #{fromAt}, #{toAt},
+            CAST(COALESCE(#{configSnapshot}, '{}') AS jsonb),
+            #{status}, #{scannedCount}, #{enqueuedCount}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateBackfillProgress">
+        UPDATE ai_listen_task_backfills
+        SET status = #{status},
+            cursor_posted_at = #{cursorPostedAt},
+            cursor_tweet_id = #{cursorTweetId},
+            scanned_count = #{scannedCount},
+            enqueued_count = #{enqueuedCount},
+            last_error = #{lastError},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectBackfillsByTask" resultType="com.autox.skill.entity.AiListenTaskSubEntities$BackfillEntity">
+        SELECT *
+        FROM ai_listen_task_backfills
+        WHERE task_id = #{taskId}
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countBackfillsByTask" resultType="long">
+        SELECT COUNT(1) FROM ai_listen_task_backfills WHERE task_id = #{taskId}
+    </select>
+
+    <select id="selectPendingBackfills" resultType="com.autox.skill.entity.AiListenTaskSubEntities$BackfillEntity">
+        SELECT *
+        FROM ai_listen_task_backfills
+        WHERE status IN ('pending', 'running')
+        ORDER BY created_at ASC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertEventWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_listen_task_events (
+            task_id, event_type, job_id, backfill_id, summary, details, created_at
+        ) VALUES (
+            #{taskId}, #{eventType}, #{jobId}, #{backfillId}, #{summary},
+            CAST(#{details} AS jsonb),
+            #{createdAt}
+        )
+    </insert>
+
+    <select id="selectEventsByTask" resultType="com.autox.skill.entity.AiListenTaskSubEntities$EventEntity">
+        SELECT *
+        FROM ai_listen_task_events
+        WHERE task_id = #{taskId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countEventsByTask" resultType="long">
+        SELECT COUNT(1) FROM ai_listen_task_events WHERE task_id = #{taskId}
+    </select>
+
+</mapper>

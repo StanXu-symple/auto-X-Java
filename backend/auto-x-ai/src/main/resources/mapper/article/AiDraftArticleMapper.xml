@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.ai.mapper.AiDraftArticleMapper">
+
+    <insert id="insertDraftWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_drafts (
+            job_id, source_tweet_id, article_source, title, content, excerpt,
+            images, publish_status, publish_channel, publish_attempt_id,
+            publish_error, published_at, metadata, revision, created_at, updated_at
+        ) VALUES (
+            #{jobId}, #{sourceTweetId}, #{articleSource}, #{title}, #{content}, #{excerpt},
+            CAST(COALESCE(#{images}, '[]') AS jsonb),
+            #{publishStatus}, #{publishChannel}, #{publishAttemptId},
+            #{publishError}, #{publishedAt},
+            CAST(#{metadata} AS jsonb),
+            #{revision}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (job_id) DO UPDATE
+        SET title = EXCLUDED.title,
+            content = EXCLUDED.content,
+            excerpt = EXCLUDED.excerpt,
+            metadata = EXCLUDED.metadata,
+            revision = ai_drafts.revision + 1,
+            updated_at = EXCLUDED.updated_at
+    </insert>
+
+    <update id="updateDraftOptimistic">
+        UPDATE ai_drafts
+        SET title = #{title},
+            content = #{content},
+            excerpt = #{excerpt},
+            images = CAST(COALESCE(#{images}, '[]') AS jsonb),
+            metadata = CAST(#{metadata} AS jsonb),
+            revision = revision + 1,
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND revision = #{revision}
+    </update>
+
+    <update id="updatePublishState">
+        UPDATE ai_drafts
+        SET publish_status = #{publishStatus},
+            publish_channel = #{publishChannel},
+            publish_attempt_id = #{publishAttemptId},
+            publish_error = #{publishError},
+            published_at = #{publishedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByJobId" resultType="com.autox.ai.entity.AiDraftEntity">
+        SELECT * FROM ai_drafts WHERE job_id = #{jobId} LIMIT 1
+    </select>
+
+    <select id="selectByJobIds" resultType="com.autox.ai.entity.AiDraftEntity">
+        SELECT *
+        FROM ai_drafts
+        WHERE job_id IN
+        <foreach collection="jobIds" item="jid" open="(" separator="," close=")">
+            #{jid}
+        </foreach>
+    </select>
+
+</mapper>

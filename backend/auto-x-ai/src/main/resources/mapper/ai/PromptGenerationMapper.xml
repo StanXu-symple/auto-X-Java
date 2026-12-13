@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.ai.mapper.PromptGenerationMapper">
+
+    <insert id="insertWithJson">
+        INSERT INTO prompt_generations (
+            id, admin_id, request_id, requirement, config_snapshot,
+            status, created_at, updated_at
+        ) VALUES (
+            #{id}, #{adminId}, #{requestId}, #{requirement},
+            CAST(COALESCE(#{configSnapshot}, '{}') AS jsonb),
+            #{status}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateResultWithJson">
+        UPDATE prompt_generations
+        SET status = #{status},
+            result = CAST(#{result} AS jsonb),
+            error = #{error},
+            claim_token = #{claimToken},
+            lease_expires_at = #{leaseExpiresAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByAdminAndRequest" resultType="com.autox.ai.entity.PromptGenerationEntity">
+        SELECT *
+        FROM prompt_generations
+        WHERE admin_id = #{adminId}
+          AND request_id = #{requestId}
+        LIMIT 1
+    </select>
+
+    <select id="claimOneDue" resultType="com.autox.ai.entity.PromptGenerationEntity">
+        UPDATE prompt_generations
+        SET status = 'running',
+            claim_token = #{claimToken},
+            lease_expires_at = #{leaseUntil},
+            updated_at = #{now}
+        WHERE id = (
+            SELECT id
+            FROM prompt_generations
+            WHERE status = 'queued'
+               OR (status = 'running' AND lease_expires_at IS NOT NULL AND lease_expires_at &lt;= #{now})
+            ORDER BY created_at ASC
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING *
+    </select>
+
+</mapper>

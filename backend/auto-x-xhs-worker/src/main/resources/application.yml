@@ -1,0 +1,55 @@
+server:
+  port: ${XHS_WORKER_PORT:8006}
+  shutdown: graceful
+
+spring:
+  application:
+    name: xsentinel-xhs-worker
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${POSTGRES_HOST:127.0.0.1}:${POSTGRES_PORT:5432}/${POSTGRES_DB:xsentinel}
+    username: ${POSTGRES_USER:xsentinel}
+    password: ${POSTGRES_PASSWORD:xsentinel}
+    hikari:
+      pool-name: AutoXXhsWorkerHikariPool
+      maximum-pool-size: ${POSTGRES_POOL_MAX_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 10000
+  cloud:
+    nacos:
+      discovery:
+        enabled: ${NACOS_DISCOVERY_ENABLED:true}
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NAMESPACE:public}
+        group: ${NACOS_GROUP:X_SENTINEL}
+        username: ${NACOS_USERNAME:}
+        password: ${NACOS_PASSWORD:}
+        ip: ${NACOS_ADVERTISE_IP:}
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.autox.xhsworker.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+
+autox:
+  security:
+    token-encryption-key: ${X_TOKEN_ENCRYPTION_KEY:autox-default-token-encryption-key-change-in-prod-2026}
+    internal-service-token: ${INTERNAL_SERVICE_TOKEN:autox-internal-service-shared-token-2026}
+    storage-root-dir: ${STORAGE_ROOT_DIR:./data/autox-storage}
+  xhs:
+    browser-pool-size: ${XHS_BROWSER_POOL_SIZE:1}
+    max-concurrency: ${XHS_MAX_CONCURRENCY:1}
+    headless: ${XHS_BROWSER_HEADLESS:true}
+    browser-engine: ${XHS_BROWSER_ENGINE:chromium}
+    job-timeout-seconds: ${XHS_JOB_TIMEOUT_SECONDS:300}
+    profile-root-dir: ${XHS_PROFILE_ROOT_DIR:./data/xhs-profiles}
+    artifact-temp-dir: ${XHS_ARTIFACT_TEMP_DIR:./data/xhs-artifacts}
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.autox: ${LOG_LEVEL:INFO}

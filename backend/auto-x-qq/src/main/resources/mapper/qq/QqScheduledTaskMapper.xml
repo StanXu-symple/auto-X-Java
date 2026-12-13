@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.qq.mapper.QqScheduledTaskMapper">
+
+    <select id="selectBotIdsByTaskId" resultType="int">
+        SELECT bot_id
+        FROM qq_scheduled_task_bots
+        WHERE task_id = #{taskId}
+        ORDER BY bot_id ASC
+    </select>
+
+    <select id="selectGroupsByTaskId" resultType="com.autox.qq.entity.QqScheduledTaskGroupEntity">
+        SELECT task_id, bot_id, group_openid
+        FROM qq_scheduled_task_groups
+        WHERE task_id = #{taskId}
+        ORDER BY bot_id ASC, group_openid ASC
+    </select>
+
+    <delete id="deleteBotsByTaskId">
+        DELETE FROM qq_scheduled_task_bots WHERE task_id = #{taskId}
+    </delete>
+
+    <delete id="deleteGroupsByTaskId">
+        DELETE FROM qq_scheduled_task_groups WHERE task_id = #{taskId}
+    </delete>
+
+    <insert id="insertTaskBot">
+        INSERT INTO qq_scheduled_task_bots (task_id, bot_id)
+        VALUES (#{taskId}, #{botId})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <insert id="insertTaskGroup">
+        INSERT INTO qq_scheduled_task_groups (task_id, bot_id, group_openid)
+        VALUES (#{taskId}, #{botId}, #{groupOpenid})
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <select id="selectDueEnabledTasks" resultType="com.autox.qq.entity.QqScheduledTaskEntity">
+        SELECT *
+        FROM qq_scheduled_tasks
+        WHERE is_enabled = TRUE
+          AND next_run_at &lt;= #{now}
+        ORDER BY next_run_at ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

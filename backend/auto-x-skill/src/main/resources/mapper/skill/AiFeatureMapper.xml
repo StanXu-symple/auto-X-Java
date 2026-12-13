@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.skill.mapper.AiFeatureMapper">
+
+    <insert id="insertFeatureIfAbsent">
+        INSERT INTO ai_features (
+            id, code, name, description, base_prompt, is_active, created_at, updated_at
+        ) VALUES (
+            #{id}, #{code}, #{name}, #{description}, #{basePrompt}, #{isActive}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <select id="selectByCode" resultType="com.autox.skill.entity.AiFeatureEntity">
+        SELECT *
+        FROM ai_features
+        WHERE code = #{code}
+        LIMIT 1
+    </select>
+
+</mapper>

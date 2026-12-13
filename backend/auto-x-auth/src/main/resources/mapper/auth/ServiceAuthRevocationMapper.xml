@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.auth.mapper.ServiceAuthRevocationMapper">
+
+    <insert id="insertIgnoreConflict">
+        INSERT INTO service_auth_revocations (jti, sid, expires_at, revoked_at, reason)
+        VALUES (#{jti}, #{sid}, #{expiresAt}, #{revokedAt}, #{reason})
+        ON CONFLICT (jti) DO NOTHING
+    </insert>
+
+    <select id="existsByJti" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM service_auth_revocations WHERE jti = #{jti}
+        )
+    </select>
+
+</mapper>

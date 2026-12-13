@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.qq.mapper.QqMessageTemplateMapper">
+
+    <insert id="insertTemplateWithJson" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qq_message_templates (
+            name, message_template, template_variables, created_at, updated_at
+        ) VALUES (
+            #{name}, #{messageTemplate},
+            CAST(COALESCE(#{templateVariables}, '{}') AS jsonb),
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateTemplateWithJson">
+        UPDATE qq_message_templates
+        SET name = #{name},
+            message_template = #{messageTemplate},
+            template_variables = CAST(COALESCE(#{templateVariables}, '{}') AS jsonb),
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.ai.mapper.ArticlePublishMapper">
+
+    <insert id="insertPublishAttempt">
+        INSERT INTO article_publish_attempts (
+            attempt_id, article_id, channel, status, target_summary,
+            delivery_count, error, started_at, completed_at, created_at, updated_at
+        ) VALUES (
+            #{attemptId}, #{articleId}, #{channel}, #{status}, #{targetSummary},
+            #{deliveryCount}, #{error}, #{startedAt}, #{completedAt}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updatePublishAttempt">
+        UPDATE article_publish_attempts
+        SET status = #{status},
+            delivery_count = #{deliveryCount},
+            error = #{error},
+            reconciliation_result = #{reconciliationResult},
+            reconciliation_note = #{reconciliationNote},
+            published_url = #{publishedUrl},
+            reconciled_at = #{reconciledAt},
+            reconciled_by_admin_id = #{reconciledByAdminId},
+            completed_at = #{completedAt},
+            updated_at = #{updatedAt}
+        WHERE attempt_id = #{attemptId}
+    </update>
+
+    <select id="selectAttemptById" resultType="com.autox.ai.entity.ArticlePublishAttemptEntity">
+        SELECT * FROM article_publish_attempts WHERE attempt_id = #{attemptId} LIMIT 1
+    </select>
+
+    <select id="selectAttemptsByArticle" resultType="com.autox.ai.entity.ArticlePublishAttemptEntity">
+        SELECT *
+        FROM article_publish_attempts
+        WHERE article_id = #{articleId}
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAttemptsByArticle" resultType="long">
+        SELECT COUNT(1) FROM article_publish_attempts WHERE article_id = #{articleId}
+    </select>
+
+    <insert id="insertDispatchIdempotent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_publish_dispatches (
+            job_id, draft_id, owner_admin_id, channel, status, attempts,
+            rejection_attempts, next_attempt_at, payload_snapshot, created_at, updated_at
+        ) VALUES (
+            #{jobId}, #{draftId}, #{ownerAdminId}, #{channel}, #{status}, #{attempts},
+            #{rejectionAttempts}, #{nextAttemptAt},
+            CAST(COALESCE(#{payloadSnapshot}, '{}') AS jsonb),
+            #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (job_id, channel) DO NOTHING
+    </insert>
+
+    <select id="selectDispatchesByJobIds" resultType="com.autox.ai.entity.AiPublishDispatchEntity">
+        SELECT *
+        FROM ai_publish_dispatches
+        WHERE job_id IN
+        <foreach collection="jobIds" item="jid" open="(" separator="," close=")">
+            #{jid}
+        </foreach>
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectDispatchesByDraftIds" resultType="com.autox.ai.entity.AiPublishDispatchEntity">
+        SELECT *
+        FROM ai_publish_dispatches
+        WHERE draft_id IN
+        <foreach collection="draftIds" item="did" open="(" separator="," close=")">
+            #{did}
+        </foreach>
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectDispatchByXhsJobId" resultType="com.autox.ai.entity.AiPublishDispatchEntity">
+        SELECT * FROM ai_publish_dispatches WHERE xhs_job_id = #{xhsJobId} LIMIT 1
+    </select>
+
+    <select id="selectDueDispatches" resultType="com.autox.ai.entity.AiPublishDispatchEntity">
+        SELECT *
+        FROM ai_publish_dispatches
+        WHERE status IN ('pending', 'retry_wait', 'dispatching', 'reconciling')
+          AND next_attempt_at &lt;= #{now}
+        ORDER BY next_attempt_at ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

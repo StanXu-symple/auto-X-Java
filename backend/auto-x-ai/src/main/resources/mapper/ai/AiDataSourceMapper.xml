@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.ai.mapper.AiDataSourceMapper">
+
+    <insert id="upsertDataSource">
+        INSERT INTO ai_data_sources (
+            id, name, protocol, base_url, model, encrypted_api_key, key_hint,
+            key_fingerprint, verification_status, version, last_verified_at,
+            last_error, created_at, updated_at
+        ) VALUES (
+            #{id}, #{name}, #{protocol}, #{baseUrl}, #{model}, #{encryptedApiKey}, #{keyHint},
+            #{keyFingerprint}, #{verificationStatus}, #{version}, #{lastVerifiedAt},
+            #{lastError}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (id) DO UPDATE
+        SET name = EXCLUDED.name,
+            protocol = EXCLUDED.protocol,
+            base_url = EXCLUDED.base_url,
+            model = EXCLUDED.model,
+            encrypted_api_key = EXCLUDED.encrypted_api_key,
+            key_hint = EXCLUDED.key_hint,
+            key_fingerprint = EXCLUDED.key_fingerprint,
+            verification_status = EXCLUDED.verification_status,
+            version = ai_data_sources.version + 1,
+            last_verified_at = EXCLUDED.last_verified_at,
+            last_error = EXCLUDED.last_error,
+            updated_at = EXCLUDED.updated_at
+    </insert>
+
+</mapper>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.poller.mapper.PollingLogMapper">
+
+    <select id="countSinceByStatus" resultType="long">
+        SELECT COUNT(1)
+        FROM polling_logs
+        WHERE started_at &gt;= #{since}
+          <if test="status != null and status != ''">
+              AND status = #{status}
+          </if>
+    </select>
+
+    <delete id="deleteAllLogs">
+        DELETE FROM polling_logs
+    </delete>
+
+</mapper>

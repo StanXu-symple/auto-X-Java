@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.ai.mapper.AiGenerationJobMapper">
+
+    <insert id="insertJobIdempotent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_generation_jobs (
+            source_tweet_id, listen_task_id, trigger_type, task_snapshot, task_config_version,
+            lifetime_attempts, is_archived, feature_code, skill_id, skill_ids, skill_snapshot,
+            idempotency_key, status, provider, model, attempts, max_attempts, next_attempt_at,
+            manual, prompt_hash, source_text_hash, created_at, updated_at
+        ) VALUES (
+            #{sourceTweetId}, #{listenTaskId}, #{triggerType},
+            CAST(#{taskSnapshot} AS jsonb),
+            #{taskConfigVersion}, #{lifetimeAttempts}, #{isArchived}, #{featureCode}, #{skillId},
+            CAST(COALESCE(#{skillIds}, '[]') AS jsonb),
+            CAST(COALESCE(#{skillSnapshot}, '[]') AS jsonb),
+            #{idempotencyKey}, #{status}, #{provider}, #{model}, #{attempts}, #{maxAttempts}, #{nextAttemptAt},
+            #{manual}, #{promptHash}, #{sourceTextHash}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT DO NOTHING
+    </insert>
+
+    <update id="updateJobResultWithJson">
+        UPDATE ai_generation_jobs
+        SET status = #{status},
+            provider = #{provider},
+            model = #{model},
+            attempts = #{attempts},
+            lifetime_attempts = #{lifetimeAttempts},
+            next_attempt_at = #{nextAttemptAt},
+            lease_expires_at = #{leaseExpiresAt},
+            claim_token = #{claimToken},
+            claimed_by = #{claimedBy},
+            last_error = #{lastError},
+            request_snapshot = CAST(#{requestSnapshot} AS jsonb),
+            response_snapshot = CAST(#{responseSnapshot} AS jsonb),
+            started_at = #{startedAt},
+            completed_at = #{completedAt},
+            publish_outbox_initialized_at = #{publishOutboxInitializedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="claimOneDueJob" resultType="com.autox.ai.entity.AiGenerationJobEntity">
+        UPDATE ai_generation_jobs
+        SET status = 'running',
+            lease_expires_at = #{leaseUntil},
+            claim_token = #{claimToken},
+            claimed_by = #{claimedBy},
+            attempts = attempts + 1,
+            lifetime_attempts = lifetime_attempts + 1,
+            started_at = COALESCE(started_at, #{now}),
+            updated_at = #{now}
+        WHERE id = (
+            SELECT j.id
+            FROM ai_generation_jobs j
+            LEFT JOIN ai_listen_tasks t ON j.listen_task_id = t.id
+            WHERE (t.id IS NULL OR t.queue_hold_reason IS NULL)
+              AND (
+                  (j.status IN ('queued', 'retry_wait') AND j.next_attempt_at &lt;= #{now})
+                  OR (j.status = 'running' AND j.lease_expires_at IS NOT NULL AND j.lease_expires_at &lt;= #{now})
+              )
+            ORDER BY j.next_attempt_at ASC, j.id ASC
+            LIMIT 1
+            FOR UPDATE OF j SKIP LOCKED
+        )
+        RETURNING *
+    </select>
+
+    <select id="aggregateStatsByTask" resultType="map">
+        SELECT status, COUNT(1) AS cnt
+        FROM ai_generation_jobs
+        <where>
+            <if test="taskId != null">
+                listen_task_id = #{taskId}
+            </if>
+            <if test="taskId == null">
+                listen_task_id IS NOT NULL
+            </if>
+        </where>
+        GROUP BY status
+    </select>
+
+    <select id="sumLifetimeAttemptsByTask" resultType="long">
+        SELECT COALESCE(SUM(lifetime_attempts), 0)
+        FROM ai_generation_jobs
+        <where>
+            <if test="taskId != null">
+                listen_task_id = #{taskId}
+            </if>
+            <if test="taskId == null">
+                listen_task_id IS NOT NULL
+            </if>
+        </where>
+    </select>
+
+    <select id="countPendingOldVersionJobs" resultType="long">
+        SELECT COUNT(1)
+        FROM ai_generation_jobs
+        WHERE listen_task_id = #{taskId}
+          AND status IN ('queued', 'retry_wait')
+          AND COALESCE(task_config_version, 0) &lt; #{latestVersion}
+    </select>
+
+    <update id="cancelPendingOldVersionJobs">
+        UPDATE ai_generation_jobs
+        SET status = 'cancelled',
+            last_error = '配置版本升级后管理员选择取消旧排队任务',
+            completed_at = #{now},
+            updated_at = #{now}
+        WHERE listen_task_id = #{taskId}
+          AND status IN ('queued', 'retry_wait')
+          AND COALESCE(task_config_version, 0) &lt; #{latestVersion}
+    </update>
+
+    <select id="countExistingByTaskAndTweets" resultType="long">
+        SELECT COUNT(1)
+        FROM ai_generation_jobs
+        WHERE listen_task_id = #{taskId}
+          AND source_tweet_id IN
+          <foreach collection="tweetIds" item="tid" open="(" separator="," close=")">
+              #{tid}
+          </foreach>
+    </select>
+
+    <insert id="insertAttempt" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_generation_attempts (
+            job_id, lifetime_number, round_number, attempt_number, started_at,
+            status, provider, model_name, data_source_name, data_source_version
+        ) VALUES (
+            #{jobId}, #{lifetimeNumber}, #{roundNumber}, #{attemptNumber}, #{startedAt},
+            #{status}, #{provider}, #{modelName}, #{dataSourceName}, #{dataSourceVersion}
+        )
+    </insert>
+
+    <update id="updateAttempt">
+        UPDATE ai_generation_attempts
+        SET ended_at = #{endedAt},
+            status = #{status},
+            error_type = #{errorType},
+            error_summary = #{errorSummary},
+            duration_ms = #{durationMs}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectAttemptsByJob" resultType="com.autox.ai.entity.AiGenerationAttemptEntity">
+        SELECT *
+        FROM ai_generation_attempts
+        WHERE job_id = #{jobId}
+        ORDER BY lifetime_number DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAttemptsByJob" resultType="long">
+        SELECT COUNT(1) FROM ai_generation_attempts WHERE job_id = #{jobId}
+    </select>
+
+</mapper>

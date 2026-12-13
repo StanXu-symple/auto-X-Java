@@ -1,0 +1,246 @@
+name: auto-x-java
+
+x-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  # ==================== 1. PostgreSQL 17 核心业务数据库 ====================
+  postgres:
+    image: postgres:17-alpine
+    container_name: autox-postgres
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=100
+      - -c
+      - work_mem=4MB
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-xsentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-xsentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "${POSTGRES_BIND_IP:-127.0.0.1}:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - autox-net
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -p 5432 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *default-logging
+
+  # ==================== 2. Nacos 3.x 服务注册与配置中心 ====================
+  nacos:
+    image: nacos/nacos-server:${NACOS_VERSION:-v3.0.3}
+    container_name: autox-nacos
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      JVM_XMS: ${NACOS_JVM_XMS:-256m}
+      JVM_XMX: ${NACOS_JVM_XMX:-512m}
+      NACOS_AUTH_ENABLE: ${NACOS_AUTH_ENABLE:-false}
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:-VGhpc0lzQXV0b1hKYXZhTmFjb3NDdXN0b21TZWNyZXRLZXkyMDI2MTIzNDU2}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_AUTH_IDENTITY_KEY:-autox-nacos-identity}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:-autox-nacos-identity-secret}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "${NACOS_BIND_IP:-127.0.0.1}:${NACOS_CONSOLE_PORT:-8880}:8080"
+      - "${NACOS_BIND_IP:-127.0.0.1}:${NACOS_HTTP_PORT:-8848}:8848"
+      - "${NACOS_BIND_IP:-127.0.0.1}:${NACOS_GRPC_PORT:-9848}:9848"
+    volumes:
+      - nacos_data:/home/nacos/data
+      - nacos_logs:/home/nacos/logs
+    networks:
+      - autox-net
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS -H "$${NACOS_AUTH_IDENTITY_KEY}:$${NACOS_AUTH_IDENTITY_VALUE}" http://127.0.0.1:8848/nacos/v3/admin/core/state/readiness || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    logging: *default-logging
+
+  # ==================== 3. 主后端聚合服务（auto-x-server） ====================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: backend
+    image: ${BACKEND_IMAGE:-ghcr.io/stanxu-symple/auto-x-java-backend}:${IMAGE_TAG:-latest}
+    container_name: autox-backend
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      SERVER_PORT: "8200"
+      BACKEND_SERVICE_NAME: ${BACKEND_SERVICE_NAME:-xsentinel-backend}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      JAVA_OPTS: ${BACKEND_JAVA_OPTS:--Xms256m -Xmx768m -XX:+UseG1GC -Dfile.encoding=UTF-8}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-xsentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-xsentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres}
+      NACOS_SERVER_ADDR: ${NACOS_SERVER_ADDR:-nacos:8848}
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-public}
+      NACOS_GROUP: ${NACOS_GROUP:-X_SENTINEL}
+      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${NACOS_PASSWORD:-nacos}
+      NACOS_DISCOVERY_ENABLED: ${NACOS_DISCOVERY_ENABLED:-true}
+      NACOS_CONFIG_ENABLED: ${NACOS_CONFIG_ENABLED:-false}
+      NACOS_CONFIG_DATA_ID: ${NACOS_CONFIG_DATA_ID:-x-sentinel-config.json}
+      NACOS_CONFIG_GROUP: ${NACOS_CONFIG_GROUP:-X_SENTINEL}
+      NACOS_ADVERTISE_IP: ${NACOS_ADVERTISE_IP:-}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-autox-default-jwt-secret-key-please-change-in-production-2026}
+      X_TOKEN_ENCRYPTION_KEY: ${X_TOKEN_ENCRYPTION_KEY:-autox-default-token-encryption-key-change-in-prod-2026}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-autox-internal-service-shared-token-2026}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@AutoX2026!}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-86400}
+      STORAGE_ROOT_DIR: /var/lib/xsentinel/storage
+    ports:
+      - "${BACKEND_BIND_IP:-127.0.0.1}:${BACKEND_HOST_PORT:-8200}:8200"
+    volumes:
+      - autox_storage:/var/lib/xsentinel/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    networks:
+      - autox-net
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8200/api/v1/health/ready || exit 1
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 45s
+    logging: *default-logging
+
+  # ==================== 4. 小红书与浏览器独立执行器（auto-x-xhs-worker） ====================
+  xhs-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: xhs-worker
+    image: ${XHS_WORKER_IMAGE:-ghcr.io/stanxu-symple/auto-x-java-xhs-worker}:${IMAGE_TAG:-latest}
+    container_name: autox-xhs-worker
+    shm_size: "1gb"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      XHS_WORKER_PORT: "8006"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      XHS_JAVA_OPTS: ${XHS_JAVA_OPTS:--Xms256m -Xmx768m -XX:+UseG1GC -Dfile.encoding=UTF-8}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-xsentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-xsentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres}
+      NACOS_SERVER_ADDR: ${NACOS_SERVER_ADDR:-nacos:8848}
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-public}
+      NACOS_GROUP: ${NACOS_GROUP:-X_SENTINEL}
+      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${NACOS_PASSWORD:-nacos}
+      NACOS_DISCOVERY_ENABLED: ${NACOS_DISCOVERY_ENABLED:-true}
+      NACOS_ADVERTISE_IP: ${XHS_NACOS_ADVERTISE_IP:-}
+      X_TOKEN_ENCRYPTION_KEY: ${X_TOKEN_ENCRYPTION_KEY:-autox-default-token-encryption-key-change-in-prod-2026}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-autox-internal-service-shared-token-2026}
+      XHS_BROWSER_POOL_SIZE: ${XHS_BROWSER_POOL_SIZE:-1}
+      XHS_MAX_CONCURRENCY: ${XHS_MAX_CONCURRENCY:-1}
+      XHS_BROWSER_HEADLESS: ${XHS_BROWSER_HEADLESS:-true}
+      XHS_BROWSER_ENGINE: ${XHS_BROWSER_ENGINE:-chromium}
+      XHS_JOB_TIMEOUT_SECONDS: ${XHS_JOB_TIMEOUT_SECONDS:-300}
+      XHS_PROFILE_ROOT_DIR: /var/lib/xsentinel/xhs-profiles
+      XHS_ARTIFACT_TEMP_DIR: /var/lib/xsentinel/xhs-artifacts
+    ports:
+      - "${XHS_WORKER_BIND_IP:-127.0.0.1}:${XHS_WORKER_HOST_PORT:-8006}:8006"
+    volumes:
+      - xhs_profiles:/var/lib/xsentinel/xhs-profiles
+      - xhs_artifacts:/var/lib/xsentinel/xhs-artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    networks:
+      - autox-net
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8006/health/ready || exit 1
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 45s
+    logging: *default-logging
+
+  # ==================== 5. Vue 3 + Nginx 前端管理控制台 ====================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    image: ${FRONTEND_IMAGE:-ghcr.io/stanxu-symple/auto-x-java-frontend}:${IMAGE_TAG:-latest}
+    container_name: autox-frontend
+    ports:
+      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - autox-net
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q --spider http://127.0.0.1/healthz || exit 1
+      interval: 20s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging: *default-logging
+
+networks:
+  autox-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  nacos_data:
+  nacos_logs:
+  autox_storage:
+  xhs_profiles:
+  xhs_artifacts:

@@ -1,0 +1,67 @@
+# ============================================================================
+# 独立浏览器节点部署配置（docker-compose.xhs-worker.yml）
+# 适用场景：将 auto-x-xhs-worker 单独部署在专用浏览器服务器节点，通过 Nacos 3 + OpenFeign 与核心节点通信。
+# 启动命令：docker compose --env-file .env -f docker-compose.xhs-worker.yml up -d
+# ============================================================================
+name: auto-x-xhs-node
+
+services:
+  xhs-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: xhs-worker
+    image: ${XHS_WORKER_IMAGE:-ghcr.io/stanxu-symple/auto-x-java-xhs-worker}:${IMAGE_TAG:-latest}
+    container_name: autox-xhs-worker
+    shm_size: "1gb"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      XHS_WORKER_PORT: "8006"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      XHS_JAVA_OPTS: ${XHS_JAVA_OPTS:--Xms256m -Xmx1024m -XX:+UseG1GC -Dfile.encoding=UTF-8}
+      POSTGRES_HOST: ${POSTGRES_HOST:?请在 .env 中配置共享 PostgreSQL 地址 POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-xsentinel}
+      POSTGRES_USER: ${POSTGRES_USER:-xsentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中配置 POSTGRES_PASSWORD}
+      NACOS_SERVER_ADDR: ${NACOS_SERVER_ADDR:?请在 .env 中配置 Nacos 3 地址 NACOS_SERVER_ADDR}
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-public}
+      NACOS_GROUP: ${NACOS_GROUP:-X_SENTINEL}
+      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${NACOS_PASSWORD:-nacos}
+      NACOS_DISCOVERY_ENABLED: "true"
+      NACOS_ADVERTISE_IP: ${XHS_NACOS_ADVERTISE_IP:?跨主机部署请填写主服务可达的本机 IP XHS_NACOS_ADVERTISE_IP}
+      X_TOKEN_ENCRYPTION_KEY: ${X_TOKEN_ENCRYPTION_KEY:?请保持与主后端一致的 X_TOKEN_ENCRYPTION_KEY}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?请保持与主后端一致的 INTERNAL_SERVICE_TOKEN}
+      XHS_BROWSER_POOL_SIZE: ${XHS_BROWSER_POOL_SIZE:-1}
+      XHS_MAX_CONCURRENCY: ${XHS_MAX_CONCURRENCY:-1}
+      XHS_BROWSER_HEADLESS: ${XHS_BROWSER_HEADLESS:-true}
+      XHS_BROWSER_ENGINE: ${XHS_BROWSER_ENGINE:-chromium}
+      XHS_JOB_TIMEOUT_SECONDS: ${XHS_JOB_TIMEOUT_SECONDS:-300}
+      XHS_PROFILE_ROOT_DIR: /var/lib/xsentinel/xhs-profiles
+      XHS_ARTIFACT_TEMP_DIR: /var/lib/xsentinel/xhs-artifacts
+    ports:
+      - "${XHS_WORKER_BIND_IP:-0.0.0.0}:${XHS_WORKER_HOST_PORT:-8006}:8006"
+    volumes:
+      - xhs_profiles:/var/lib/xsentinel/xhs-profiles
+      - xhs_artifacts:/var/lib/xsentinel/xhs-artifacts
+    restart: always
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8006/health/ready || exit 1
+      interval: 20s
+      timeout: 5s
+      retries: 6
+      start_period: 45s
+
+volumes:
+  xhs_profiles:
+  xhs_artifacts:

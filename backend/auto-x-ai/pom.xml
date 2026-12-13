@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.autox</groupId>
+        <artifactId>auto-x-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>auto-x-ai</artifactId>
+    <packaging>jar</packaging>
+    <name>Auto-X AI Creation, Articles &amp; Agents Module</name>
+    <description>AI 数据源、草稿创作、作者画像、文章与多渠道发布对账、智能体 SSE 对话及 Agent 节点流程编排模块</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-auth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-poller</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-qq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autox</groupId>
+            <artifactId>auto-x-skill</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+</project>

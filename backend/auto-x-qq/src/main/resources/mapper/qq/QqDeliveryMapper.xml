@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.qq.mapper.QqDeliveryMapper">
+
+    <insert id="insertDeliveryIdempotent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qq_deliveries (
+            task_id, target_id, source_tweet_id, article_id, article_publish_attempt_id,
+            sequence, media_path, kind, idempotency_key, bot_name, bot_app_id, bot_version,
+            target_name, group_openid, message_body, status, attempts, max_attempts,
+            next_attempt_at, created_at, updated_at
+        ) VALUES (
+            #{taskId}, #{targetId}, #{sourceTweetId}, #{articleId}, #{articlePublishAttemptId},
+            #{sequence}, #{mediaPath}, #{kind}, #{idempotencyKey}, #{botName}, #{botAppId}, #{botVersion},
+            #{targetName}, #{groupOpenid}, #{messageBody}, #{status}, #{attempts}, #{maxAttempts},
+            #{nextAttemptAt}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (idempotency_key) DO NOTHING
+    </insert>
+
+    <select id="claimDueDeliveries" resultType="com.autox.qq.entity.QqDeliveryEntity">
+        UPDATE qq_deliveries
+        SET status = 'sending',
+            lease_expires_at = #{leaseUntil},
+            claim_token = #{claimToken},
+            claimed_by = #{claimedBy},
+            attempts = attempts + 1,
+            started_at = COALESCE(started_at, #{now}),
+            updated_at = #{now}
+        WHERE id IN (
+            SELECT id
+            FROM qq_deliveries
+            WHERE (status IN ('queued', 'retry_wait') AND next_attempt_at &lt;= #{now})
+               OR (status = 'sending' AND lease_expires_at IS NOT NULL AND lease_expires_at &lt;= #{now})
+            ORDER BY next_attempt_at ASC, COALESCE(sequence, 0) ASC, id ASC
+            LIMIT #{limit}
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING *
+    </select>
+
+    <delete id="deleteByTaskId">
+        DELETE FROM qq_deliveries WHERE task_id = #{taskId}
+    </delete>
+
+    <delete id="deleteAllDeliveries">
+        DELETE FROM qq_deliveries
+    </delete>
+
+</mapper>

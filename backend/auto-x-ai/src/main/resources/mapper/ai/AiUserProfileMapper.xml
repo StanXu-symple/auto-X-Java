@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.ai.mapper.AiUserProfileMapper">
+
+    <insert id="upsertProfileWithJson">
+        INSERT INTO ai_user_profiles (
+            monitored_user_id, identity_summary, focus_summary, relationship_summary,
+            recurring_topics, evidence, confidence, version, last_source_tweet_id,
+            created_at, updated_at
+        ) VALUES (
+            #{monitoredUserId}, #{identitySummary}, #{focusSummary}, #{relationshipSummary},
+            CAST(COALESCE(#{recurringTopics}, '[]') AS jsonb),
+            CAST(COALESCE(#{evidence}, '[]') AS jsonb),
+            #{confidence}, #{version}, #{lastSourceTweetId}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (monitored_user_id) DO UPDATE
+        SET identity_summary = EXCLUDED.identity_summary,
+            focus_summary = EXCLUDED.focus_summary,
+            relationship_summary = EXCLUDED.relationship_summary,
+            recurring_topics = EXCLUDED.recurring_topics,
+            evidence = EXCLUDED.evidence,
+            confidence = EXCLUDED.confidence,
+            version = ai_user_profiles.version + 1,
+            last_source_tweet_id = EXCLUDED.last_source_tweet_id,
+            updated_at = EXCLUDED.updated_at
+    </insert>
+
+</mapper>

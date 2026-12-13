@@ -1,0 +1,45 @@
+#!/bin/sh
+# ============================================================================
+# Apache Maven Wrapper 轻量脚本（only-script 模式，无需二进制 jar）
+# 自动定位 JDK 17 并按需下载缓存 Apache Maven 3.9.9 到 ~/.m2/wrapper/dists
+# ============================================================================
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROPS_FILE="$SCRIPT_DIR/.mvn/wrapper/maven-wrapper.properties"
+
+if [ -z "$JAVA_HOME" ]; then
+  if [ -d "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home" ]; then
+    export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+  elif [ -x "/usr/libexec/java_home" ]; then
+    JAVA_HOME_CANDIDATE="$(/usr/libexec/java_home -v 17 2>/dev/null || true)"
+    if [ -n "$JAVA_HOME_CANDIDATE" ]; then
+      export JAVA_HOME="$JAVA_HOME_CANDIDATE"
+    fi
+  fi
+fi
+
+if [ -n "$JAVA_HOME" ]; then
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
+if command -v mvn >/dev/null 2>&1; then
+  exec mvn "$@"
+fi
+
+DIST_URL="$(grep '^distributionUrl=' "$PROPS_FILE" | cut -d'=' -f2- | tr -d '\r')"
+MAVEN_VERSION="3.9.9"
+WRAPPER_BASE="${HOME}/.m2/wrapper/dists/apache-maven-${MAVEN_VERSION}"
+MAVEN_HOME_DIR="${WRAPPER_BASE}/apache-maven-${MAVEN_VERSION}"
+
+if [ ! -x "${MAVEN_HOME_DIR}/bin/mvn" ]; then
+  mkdir -p "${WRAPPER_BASE}"
+  TMP_ZIP="${WRAPPER_BASE}/apache-maven-${MAVEN_VERSION}-bin.zip"
+  echo "正在下载 Apache Maven ${MAVEN_VERSION}: ${DIST_URL}" >&2
+  curl -fsSL "${DIST_URL}" -o "${TMP_ZIP}"
+  unzip -q -o "${TMP_ZIP}" -d "${WRAPPER_BASE}"
+  rm -f "${TMP_ZIP}"
+  chmod +x "${MAVEN_HOME_DIR}/bin/mvn"
+fi
+
+exec "${MAVEN_HOME_DIR}/bin/mvn" "$@"

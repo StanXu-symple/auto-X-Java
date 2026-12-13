@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.qq.mapper.QqJoinedGroupMapper">
+
+    <insert id="upsertJoinedGroup">
+        INSERT INTO qq_joined_groups (
+            bot_id, app_id, group_openid, group_name, is_joined, last_event_at, created_at, updated_at
+        ) VALUES (
+            #{botId}, #{appId}, #{groupOpenid}, #{groupName}, #{isJoined}, #{lastEventAt}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (bot_id, app_id, group_openid) DO UPDATE
+        SET is_joined = CASE
+                WHEN EXCLUDED.last_event_at &gt;= qq_joined_groups.last_event_at THEN EXCLUDED.is_joined
+                ELSE qq_joined_groups.is_joined
+            END,
+            group_name = COALESCE(EXCLUDED.group_name, qq_joined_groups.group_name),
+            last_event_at = GREATEST(qq_joined_groups.last_event_at, EXCLUDED.last_event_at),
+            updated_at = EXCLUDED.updated_at
+    </insert>
+
+    <select id="selectActiveByBotId" resultType="com.autox.qq.entity.QqJoinedGroupEntity">
+        SELECT *
+        FROM qq_joined_groups
+        WHERE bot_id = #{botId}
+          AND is_joined = TRUE
+        ORDER BY last_event_at DESC
+    </select>
+
+</mapper>

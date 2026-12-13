@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.poller.mapper.TweetScreenshotMapper">
+
+    <insert id="insertPendingIfAbsent">
+        INSERT INTO tweet_screenshots (
+            tweet_id, status, attempts, next_attempt_at, author_username,
+            canonical_url, created_at, updated_at
+        ) VALUES (
+            #{tweetId}, #{status}, #{attempts}, #{nextAttemptAt}, #{authorUsername},
+            #{canonicalUrl}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (tweet_id) DO NOTHING
+    </insert>
+
+    <select id="selectByTweetIds" resultType="com.autox.poller.entity.TweetScreenshotEntity">
+        SELECT *
+        FROM tweet_screenshots
+        WHERE tweet_id IN
+        <foreach collection="tweetIds" item="tid" open="(" separator="," close=")">
+            #{tid}
+        </foreach>
+    </select>
+
+    <select id="claimOneDueScreenshot" resultType="com.autox.poller.entity.TweetScreenshotEntity">
+        UPDATE tweet_screenshots
+        SET status = 'running',
+            lease_token = #{leaseToken},
+            lease_until = #{leaseUntil},
+            attempts = attempts + 1,
+            updated_at = #{now}
+        WHERE tweet_id = (
+            SELECT tweet_id
+            FROM tweet_screenshots
+            WHERE (status = 'pending' AND next_attempt_at &lt;= #{now})
+               OR (status = 'running' AND lease_until IS NOT NULL AND lease_until &lt;= #{now})
+            ORDER BY next_attempt_at ASC
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING *
+    </select>
+
+</mapper>

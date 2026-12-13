@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.poller.mapper.MonitoredUserMapper">
+
+    <select id="selectByUsername" resultType="com.autox.poller.entity.MonitoredUserEntity">
+        SELECT *
+        FROM monitored_users
+        WHERE LOWER(username) = LOWER(#{username})
+        LIMIT 1
+    </select>
+
+    <select id="claimDueUsersForPolling" resultType="com.autox.poller.entity.MonitoredUserEntity">
+        UPDATE monitored_users
+        SET status = 'polling',
+            next_poll_at = #{nextLeaseTime},
+            updated_at = #{now}
+        WHERE id IN (
+            SELECT id
+            FROM monitored_users
+            WHERE is_active = TRUE
+              AND archived_at IS NULL
+              AND (next_poll_at IS NULL OR next_poll_at &lt;= #{now})
+            ORDER BY COALESCE(next_poll_at, created_at) ASC
+            LIMIT #{limit}
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING *
+    </select>
+
+    <select id="countTweetsByUserId" resultType="long">
+        SELECT COUNT(1)
+        FROM tweets
+        WHERE monitored_user_id = #{monitoredUserId}
+    </select>
+
+</mapper>

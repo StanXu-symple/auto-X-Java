@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.autox.skill.mapper.AiSettingMapper">
+
+    <insert id="insertSettingIfAbsent">
+        INSERT INTO ai_settings (
+            id, enabled, auto_generate, provider, model, base_url, bridge_url,
+            prompt_template, language, tone, reasoning_effort, max_attempts,
+            max_output_tokens, request_timeout_seconds, updated_at
+        ) VALUES (
+            #{id}, #{enabled}, #{autoGenerate}, #{provider}, #{model}, #{baseUrl}, #{bridgeUrl},
+            #{promptTemplate}, #{language}, #{tone}, #{reasoningEffort}, #{maxAttempts},
+            #{maxOutputTokens}, #{requestTimeoutSeconds}, #{updatedAt}
+        )
+        ON CONFLICT (id) DO NOTHING
+    </insert>
+
+</mapper>
