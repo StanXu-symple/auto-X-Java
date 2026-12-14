@@ -444,7 +444,8 @@ onMounted(loadAll)
           ><div class="toolbar">
             <span class="toolbar__hint">官方 QQ 机器人账号 · 共 {{ botTotal }} 个</span
             ><a-space
-              ><a-button :loading="botsLoading" @click="loadBots"><ReloadOutlined /> 刷新</a-button
+              ><a-button :loading="botsLoading" @click="loadBots"
+                ><ReloadOutlined /> 刷新</a-button
               ><a-button type="primary" @click="editBot()"
                 ><PlusOutlined /> 新增机器人</a-button
               ></a-space
