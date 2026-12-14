@@ -28,7 +28,7 @@
 | **数据库** | **PostgreSQL** | 生产与开发测试均使用 PostgreSQL，**严禁使用 H2、HSQLDB、SQLite 等任何内存数据库** |
 | **持久层框架** | **MyBatis-Plus 3.5.x** | 结合 `mybatis-plus-spring-boot3-starter` 与 `mybatis-plus-jsqlparser`，复杂查询统一编写 Mapper XML |
 | **浏览器自动化** | **Playwright for Java** | 仅在独立服务 `auto-x-xhs-worker` 内依赖，与主服务解耦 |
-| **前端技术栈** | **Vue 3 + TypeScript + Vite + Pinia + Ant Design Vue 4** | 暖白编辑室视觉风格，无监控页面，接口契约与 `/api/v1` 对齐 |
+| **前端技术栈** | **Vue 3 + TypeScript + Vite + Pinia + Ant Design Vue 4** | 便当盒网格（Bento Box Grid）视觉风格（规范见 `design-system/auto-x-bento/MASTER.md`），无监控页面，接口契约与 `/api/v1` 对齐 |
 
 ---
 

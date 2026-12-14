@@ -507,8 +507,22 @@ watch(
       :keyboard="!generating"
       @ok="generate"
     >
-      <a-alert type="info" message="也可以按已编排的节点链条生成、审核或修订内容" style="margin-bottom: 16px">
-        <template #action><a-button :disabled="Boolean(generating)" @click="workflowTweet = generateTweet; generateOpen = false; workflowOpen = true">选择 Agent 流程</a-button></template>
+      <a-alert
+        type="info"
+        message="也可以按已编排的节点链条生成、审核或修订内容"
+        style="margin-bottom: 16px"
+      >
+        <template #action
+          ><a-button
+            :disabled="Boolean(generating)"
+            @click="
+              workflowTweet = generateTweet
+              generateOpen = false
+              workflowOpen = true
+            "
+            >选择 Agent 流程</a-button
+          ></template
+        >
       </a-alert>
       <div v-if="generateTweet" class="generation-source">
         <strong>{{ generateTweet.display_name?.trim() || `@${generateTweet.username}` }}</strong>

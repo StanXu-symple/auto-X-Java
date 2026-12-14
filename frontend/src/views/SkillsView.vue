@@ -784,10 +784,12 @@ onBeforeUnmount(() => {
 }
 .skill-group-count {
   flex-shrink: 0;
-  padding: 0 7px;
-  border-radius: 4px;
-  background: var(--paper-soft);
+  padding: 1px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bento-indigo-soft);
+  color: var(--color-primary);
   font-size: 12px;
+  font-weight: 700;
 }
 .skill-source-detail {
   overflow-wrap: anywhere;

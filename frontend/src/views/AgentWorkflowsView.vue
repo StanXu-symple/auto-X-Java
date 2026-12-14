@@ -372,9 +372,10 @@ onMounted(() => {
   gap: 4px;
 }
 .node-card {
-  padding: 16px;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-tile);
   margin-bottom: 12px;
 }
 .node-heading {

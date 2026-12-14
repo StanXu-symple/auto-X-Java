@@ -2,7 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import type { PollingRun } from '@/types'
 
-const props = defineProps<{ runs: PollingRun[] }>()
+const props = defineProps<{ runs: PollingRun[]; variant?: 'light' | 'dark' }>()
 const gradientId = `polling-${useId()}`
 const selected = ref<number | null>(null)
 const points = computed(() => {
@@ -38,7 +38,7 @@ const fullLabel = (time: number) =>
     hour: '2-digit',
     minute: '2-digit',
   })
-// Horizontal control points keep each segment smooth and within its actual value range.
+// 使用水平控制点保持分段平滑且不超出实际数值区间
 function line(key: 'success' | 'failed') {
   return points.value
     .map((point, index) => {
@@ -76,7 +76,11 @@ const labels = computed(() =>
 </script>
 
 <template>
-  <div v-if="points.length" class="polling-chart">
+  <div
+    v-if="points.length"
+    class="polling-chart"
+    :class="{ 'polling-chart--dark': variant === 'dark' }"
+  >
     <div class="polling-chart__legend">
       <span
         ><i />成功 <strong>{{ totals.success }}</strong></span
@@ -88,8 +92,8 @@ const labels = computed(() =>
       <svg viewBox="0 0 620 244" role="group" aria-label="最近轮询趋势，按分钟统计成功与失败次数">
         <defs>
           <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#3d705a" stop-opacity=".2" />
-            <stop offset="100%" stop-color="#3d705a" stop-opacity=".015" />
+            <stop offset="0%" stop-color="var(--color-chart-primary)" stop-opacity=".32" />
+            <stop offset="100%" stop-color="var(--color-chart-primary)" stop-opacity=".02" />
           </linearGradient>
         </defs>
         <g v-for="tick in 5" :key="tick" class="polling-chart__grid">
@@ -105,13 +109,13 @@ const labels = computed(() =>
           <circle
             :cx="x(index)"
             :cy="y(point.success)"
-            :r="selected === index ? 5 : 3"
+            :r="selected === index ? 5.5 : 3.5"
             class="polling-chart__dot"
           />
           <circle
             :cx="x(index)"
             :cy="y(point.failed)"
-            :r="selected === index ? 5 : 3"
+            :r="selected === index ? 5.5 : 3.5"
             class="polling-chart__dot polling-chart__dot--failed"
           />
         </g>
@@ -170,20 +174,40 @@ const labels = computed(() =>
       ><span>{{ points.length === 1 ? '等待更多数据点' : '每 60 秒刷新' }}</span>
     </div>
   </div>
-  <div v-else class="polling-chart__empty"><a-empty description="等待轮询数据" /></div>
+  <div
+    v-else
+    class="polling-chart__empty"
+    :class="{ 'polling-chart__empty--dark': variant === 'dark' }"
+  >
+    <a-empty description="等待轮询数据" />
+  </div>
 </template>
 
 <style scoped>
 .polling-chart {
-  --chart-success: #3d705a;
-  --chart-failed: #b56a50;
+  --chart-success: var(--color-chart-primary);
+  --chart-failed: var(--color-chart-hot);
+  --chart-grid: var(--color-border-subtle);
+  --chart-axis: var(--color-muted);
+  --chart-ink: var(--color-ink);
+  --chart-dot-stroke: var(--color-surface);
+  --chart-tooltip-bg: var(--color-surface);
+  --chart-tooltip-border: var(--color-border);
+}
+.polling-chart--dark {
+  --chart-grid: var(--color-surface-dark-pill);
+  --chart-axis: var(--color-on-dark-subtle);
+  --chart-ink: var(--color-on-dark);
+  --chart-dot-stroke: var(--color-surface-dark);
+  --chart-tooltip-bg: var(--color-surface-dark-elevated);
+  --chart-tooltip-border: var(--color-surface-dark-pill);
 }
 .polling-chart__legend {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--chart-axis);
 }
 .polling-chart__legend span {
   display: inline-flex;
@@ -191,17 +215,18 @@ const labels = computed(() =>
   gap: 8px;
 }
 .polling-chart__legend i {
-  width: 18px;
-  height: 3px;
-  border-radius: 3px;
+  width: 16px;
+  height: 5px;
+  border-radius: var(--radius-pill);
   background: var(--chart-success);
 }
 .polling-chart__legend i.failure {
   background: var(--chart-failed);
 }
 .polling-chart__legend strong {
-  color: var(--ink);
-  font: 500 14px var(--mono);
+  color: var(--chart-ink);
+  font: 700 14px var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .polling-chart__legend small {
   margin-left: auto;
@@ -217,48 +242,47 @@ const labels = computed(() =>
   overflow: visible;
 }
 .polling-chart__grid line {
-  stroke: var(--line);
-  stroke-dasharray: 3 6;
-  stroke-opacity: 0.7;
+  stroke: var(--chart-grid);
+  stroke-dasharray: 4 6;
 }
 .polling-chart__grid text,
 .polling-chart__time {
-  fill: var(--muted);
-  font: 11px var(--mono);
+  fill: var(--chart-axis);
+  font: 11px var(--font-mono);
 }
 .polling-chart__line {
   fill: none;
   stroke: var(--chart-success);
-  stroke-width: 2.5;
+  stroke-width: 2.75;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .polling-chart__line--failed {
   stroke: var(--chart-failed);
-  stroke-width: 2;
+  stroke-width: 2.25;
   stroke-dasharray: 5 4;
 }
 .polling-chart__dot {
   fill: var(--chart-success);
-  stroke: var(--paper);
+  stroke: var(--chart-dot-stroke);
   stroke-width: 2;
 }
 .polling-chart__dot--failed {
   fill: var(--chart-failed);
 }
 .polling-chart__cursor {
-  stroke: var(--muted);
+  stroke: var(--chart-axis);
   stroke-dasharray: 3 5;
-  opacity: 0.5;
+  opacity: 0.6;
   pointer-events: none;
 }
 .polling-chart__hit {
   cursor: crosshair;
 }
 .polling-chart__hit:focus-visible {
-  outline: 1px solid var(--sage);
+  outline: 2px solid var(--color-chart-primary);
   outline-offset: 0;
-  rx: 4px;
+  rx: 6px;
 }
 .polling-chart__tooltip {
   position: absolute;
@@ -267,16 +291,18 @@ const labels = computed(() =>
   display: grid;
   gap: 4px;
   padding: 10px 14px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 6px 22px #292c2910;
-  font-size: 11px;
+  background: var(--chart-tooltip-bg);
+  color: var(--chart-ink);
+  border: 1px solid var(--chart-tooltip-border);
+  border-radius: var(--radius-item);
+  box-shadow: var(--shadow-float);
+  font-size: 11.5px;
   white-space: nowrap;
   pointer-events: none;
+  z-index: 5;
 }
 .polling-chart__tooltip span {
-  color: var(--muted);
+  color: var(--chart-axis);
   font-variant-numeric: tabular-nums;
 }
 .polling-chart__footer {
@@ -285,12 +311,15 @@ const labels = computed(() =>
   gap: 12px;
   margin-top: 8px;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--chart-axis);
 }
 .polling-chart__empty {
-  min-height: 250px;
+  min-height: 210px;
   display: grid;
   place-items: center;
+}
+.polling-chart__empty--dark :deep(.ant-empty-description) {
+  color: var(--color-on-dark-muted);
 }
 @media (max-width: 600px) {
   .polling-chart__legend {

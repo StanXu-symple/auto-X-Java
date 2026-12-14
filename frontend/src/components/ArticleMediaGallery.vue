@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
 }
 .article-media-gallery__item :deep(.ant-image-img) {
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--radius-item);
 }
 .article-media-gallery__item small {
   font-size: 11px;

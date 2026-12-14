@@ -75,13 +75,13 @@ const outputSchema = computed(() =>
 .skill-prompt {
   max-height: 50vh;
   margin: 0;
-  padding: 16px;
+  padding: 18px;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--paper-soft);
-  color: var(--ink);
-  font-family: var(--font);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.8;
   white-space: pre-wrap;

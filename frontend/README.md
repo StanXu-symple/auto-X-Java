@@ -5,7 +5,7 @@ Auto-X 的 Vue 3 管理控制台，用于管理 X/Twitter 监听账号、查看�
 ## 技术栈
 
 - Vue 3 + TypeScript + Vite
-- Ant Design Vue（暖白编辑式主题）
+- Ant Design Vue（便当盒网格 Bento Box Grid 主题）
 - Pinia + Vue Router
 - Axios + @ant-design/icons-vue
 

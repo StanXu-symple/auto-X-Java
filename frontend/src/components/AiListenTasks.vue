@@ -1549,25 +1549,37 @@ onMounted(async () => {
   margin: 20px 0;
 }
 .detail-stats > div {
-  border: 1px solid var(--color-border, #e5e7e5);
-  border-radius: 8px;
-  padding: 10px;
-  color: var(--color-text-secondary, #72756c);
+  border-radius: var(--radius-tile);
+  padding: 14px 16px;
+  background: var(--bento-indigo-bg);
+  color: var(--color-ink-secondary);
   font-size: 12px;
+  font-weight: 700;
+}
+.detail-stats > div:nth-child(2) {
+  background: var(--bento-mint-bg);
+}
+.detail-stats > div:nth-child(3) {
+  background: var(--bento-rose-bg);
+}
+.detail-stats > div:nth-child(4) {
+  background: var(--bento-amber-bg);
 }
 .detail-stats strong {
   display: block;
-  color: var(--color-text, #292c29);
-  font-size: 24px;
-  font-weight: 500;
+  margin-top: 6px;
+  color: var(--color-ink);
+  font-size: 26px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
 }
 .summary-strip {
   margin: 0 0 16px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--color-fill-secondary, #f5f6f2);
-  color: var(--color-text-secondary, #72756c);
-  font-size: 12px;
+  padding: 12px 15px;
+  border-radius: var(--radius-item);
+  background: var(--color-surface-subtle);
+  color: var(--color-muted);
+  font-size: 12.5px;
 }
 @media (max-width: 640px) {
   .detail-stats {

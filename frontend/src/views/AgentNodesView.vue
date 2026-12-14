@@ -226,10 +226,7 @@ onMounted(load)
         <div v-for="(item, index) in selected" :key="String(item.id)" class="reference-row">
           <span>{{ index + 1 }}. {{ item.skill?.name || `已删除的关联项 #${item.id}` }}</span>
           <a-space>
-            <a-button
-              type="link"
-              :disabled="!item.skill"
-              @click="showDetails(item.skill)"
+            <a-button type="link" :disabled="!item.skill" @click="showDetails(item.skill)"
               >详情</a-button
             >
             <a-button size="small" :disabled="index === 0" @click="move(index, -1)">上移</a-button>
@@ -259,8 +256,10 @@ onMounted(load)
   gap: 8px;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-color, #eee);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-item);
+  background: var(--color-surface-subtle);
 }
 .reference-row > span {
   min-width: 0;

@@ -55,15 +55,18 @@ onMounted(() => {
 <template>
   <a-layout class="console-shell">
     <a href="#main-content" class="skip-link">跳转到页面内容</a>
-    <a-layout-sider :width="224" theme="light" class="console-sider">
+    <a-layout-sider :width="244" theme="light" class="console-sider">
       <RouterLink to="/dashboard" class="brand-lockup" aria-label="Auto-X 首页"
-        ><span class="brand-mark">a<span>×</span></span>
-        <div><strong>Auto-X</strong><small>CONTENT WORKSPACE</small></div></RouterLink
+        ><span class="brand-mark" aria-hidden="true">AX</span>
+        <div><strong>Auto-X</strong><small>BENTO WORKSPACE</small></div></RouterLink
       >
       <ConsoleNavigation />
       <div class="sider-footer">
-        <span class="small-brand">A quieter way<br />to stay ahead.</span
-        ><span class="edition-mark">AX / 01</span>
+        <div class="sider-footer__head">
+          <span class="sider-live">引擎就绪</span>
+          <span class="edition-mark">AX · 04</span>
+        </div>
+        <span class="small-brand">模块化监听、智能体编排与多渠道分发</span>
       </div>
     </a-layout-sider>
     <a-layout class="console-main">
@@ -75,22 +78,25 @@ onMounted(() => {
             >工作空间 <span>/</span> <strong>{{ route.meta.title }}</strong></span
           >
         </div>
-        <a-dropdown placement="bottomRight" :trigger="['click']"
-          ><template #overlay
-            ><a-menu
-              ><a-menu-item key="password" @click="openPassword"
-                ><KeyOutlined /> 修改密码</a-menu-item
-              ><a-menu-item key="logout" @click="logout"
-                ><LogoutOutlined /> 退出登录</a-menu-item
-              ></a-menu
-            ></template
-          ><a-button type="text" class="profile-button" aria-label="用户菜单"
-            ><a-avatar size="small">{{ initials }}</a-avatar
-            ><span class="profile-name">{{
-              auth.user?.display_name || auth.user?.username || '管理员'
-            }}</span
-            ><DownOutlined /></a-button
-        ></a-dropdown>
+        <div class="header-right">
+          <span class="workspace-pill">实时协同</span>
+          <a-dropdown placement="bottomRight" :trigger="['click']"
+            ><template #overlay
+              ><a-menu
+                ><a-menu-item key="password" @click="openPassword"
+                  ><KeyOutlined /> 修改密码</a-menu-item
+                ><a-menu-item key="logout" @click="logout"
+                  ><LogoutOutlined /> 退出登录</a-menu-item
+                ></a-menu
+              ></template
+            ><a-button type="text" class="profile-button" aria-label="用户菜单"
+              ><a-avatar size="small">{{ initials }}</a-avatar
+              ><span class="profile-name">{{
+                auth.user?.display_name || auth.user?.username || '管理员'
+              }}</span
+              ><DownOutlined /></a-button
+          ></a-dropdown>
+        </div>
       </a-layout-header>
       <a-layout-content
         ><main
@@ -102,7 +108,7 @@ onMounted(() => {
           <RouterView />
         </main>
         <footer class="content-footer">
-          <span>Auto-X · 内容情报工作台</span><span>Collect. Create. Connect.</span>
+          <span>Auto-X · 内容情报便当盒工作台</span><span>Collect · Create · Connect</span>
         </footer></a-layout-content
       >
     </a-layout>
@@ -110,7 +116,7 @@ onMounted(() => {
       v-model:open="mobileOpen"
       title="Auto-X"
       placement="left"
-      :width="280"
+      :width="284"
       class="navigation-drawer"
       ><ConsoleNavigation @navigate="mobileOpen = false"
     /></a-drawer>

@@ -1,0 +1,174 @@
+/* ==========================================================================
+ * Auto-X-Java 便当盒网格（Bento Box Grid）三层设计令牌体系
+ * Layer 1: Primitive（原子色板、圆角、间距、字体、阴影）
+ * Layer 2: Semantic（语义表面、文字、状态、粉彩与深色混搭令牌）
+ * Layer 3: Component（应用壳层、卡片、指标块、胶囊按钮与兼容别名）
+ * ========================================================================== */
+
+:root {
+  /* ---------------- Layer 1: Primitive Tokens ---------------- */
+  --p-slate-100: #eef0f4;
+  --p-slate-150: #e5e8f0;
+  --p-slate-200: #d6d9e2;
+  --p-slate-300: #c3c8d6;
+  --p-slate-500: #686e80;
+  --p-slate-600: #5a5f6e;
+  --p-slate-700: #4c5163;
+
+  --p-obsidian-950: #14161c;
+  --p-obsidian-900: #1b1e26;
+  --p-obsidian-800: #22242e;
+  --p-obsidian-700: #2e3040;
+  --p-obsidian-500: #7c8199;
+  --p-obsidian-400: #9aa0b4;
+  --p-white: #ffffff;
+
+  --p-indigo-50: #eef2ff;
+  --p-indigo-100: #e0e7ff;
+  --p-indigo-200: #c7d2fe;
+  --p-indigo-500: #6366f1;
+  --p-indigo-600: #4f46e5;
+  --p-indigo-700: #4338ca;
+  --p-indigo-800: #3730a3;
+
+  --p-rose-50: #fdf2f8;
+  --p-rose-100: #fce7f3;
+  --p-rose-200: #fbcfe8;
+  --p-rose-400: #f472b6;
+  --p-rose-600: #db2777;
+  --p-rose-800: #9d174d;
+
+  --p-mint-50: #ecfdf5;
+  --p-mint-100: #d1fae5;
+  --p-mint-200: #a7f3d0;
+  --p-mint-400: #34d399;
+  --p-mint-600: #059669;
+  --p-mint-800: #065f46;
+
+  --p-amber-50: #fffbeb;
+  --p-amber-100: #fef3c7;
+  --p-amber-200: #fde68a;
+  --p-amber-600: #d97706;
+  --p-amber-800: #92400e;
+
+  --p-red-50: #fef2f2;
+  --p-red-100: #fee2e2;
+  --p-red-600: #dc2626;
+  --p-red-700: #b91c1c;
+
+  /* 圆角规范：大圆角卡片 + 内嵌子块 + 胶囊控件 */
+  --radius-bento: 26px;
+  --radius-bento-md: 20px;
+  --radius-tile: 16px;
+  --radius-item: 13px;
+  --radius-mark: 10px;
+  --radius-pill: 999px;
+
+  /* 便当盒紧凑拼贴间距 */
+  --bento-gap: 16px;
+  --bento-gap-sm: 12px;
+  --bento-gap-lg: 20px;
+  --bento-pad: clamp(20px, 2.5vw, 28px);
+
+  /* 字体栈 */
+  --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  /* 轻量层次阴影 */
+  --shadow-bento: 0 2px 10px rgba(20, 22, 28, 0.035), 0 1px 2px rgba(20, 22, 28, 0.02);
+  --shadow-bento-hover: 0 14px 30px rgba(20, 22, 28, 0.075), 0 2px 6px rgba(20, 22, 28, 0.04);
+  --shadow-float: 0 20px 48px rgba(20, 22, 28, 0.14), 0 3px 10px rgba(20, 22, 28, 0.06);
+
+  /* ---------------- Layer 2: Semantic Tokens ---------------- */
+  --color-bg-canvas: var(--p-slate-100);
+  --color-surface: var(--p-white);
+  --color-surface-subtle: #f5f6fa;
+  --color-surface-muted: #eef0f6;
+
+  /* 黑曜石深色混搭表面 */
+  --color-surface-dark: var(--p-obsidian-950);
+  --color-surface-dark-elevated: var(--p-obsidian-800);
+  --color-surface-dark-pill: var(--p-obsidian-700);
+  --color-on-dark: var(--p-white);
+  --color-on-dark-muted: var(--p-obsidian-400);
+  --color-on-dark-subtle: var(--p-obsidian-500);
+
+  /* 粉彩便当盒卡片表面与文字 */
+  --bento-indigo-bg: var(--p-indigo-100);
+  --bento-indigo-soft: var(--p-indigo-50);
+  --bento-indigo-ink: var(--p-indigo-800);
+  --bento-indigo-accent: var(--p-indigo-600);
+
+  --bento-rose-bg: var(--p-rose-100);
+  --bento-rose-soft: var(--p-rose-50);
+  --bento-rose-ink: var(--p-rose-800);
+  --bento-rose-accent: var(--p-rose-600);
+
+  --bento-mint-bg: var(--p-mint-100);
+  --bento-mint-soft: var(--p-mint-50);
+  --bento-mint-ink: var(--p-mint-800);
+  --bento-mint-accent: var(--p-mint-600);
+
+  --bento-amber-bg: var(--p-amber-100);
+  --bento-amber-soft: var(--p-amber-50);
+  --bento-amber-ink: var(--p-amber-800);
+  --bento-amber-accent: var(--p-amber-600);
+
+  /* 文字与边框语义 */
+  --color-ink: var(--p-obsidian-950);
+  --color-ink-secondary: var(--p-slate-700);
+  --color-muted: var(--p-slate-600);
+  --color-caption: var(--p-slate-500);
+
+  --color-border: var(--p-slate-200);
+  --color-border-subtle: var(--p-slate-150);
+  --color-border-strong: var(--p-slate-300);
+
+  /* 品牌交互与状态语义 */
+  --color-primary: var(--p-indigo-600);
+  --color-primary-hover: var(--p-indigo-700);
+  --color-primary-active: var(--p-indigo-800);
+  --color-primary-soft: var(--p-indigo-50);
+  --color-on-primary: var(--p-white);
+  --color-focus-ring: rgba(79, 70, 229, 0.22);
+
+  --color-success: var(--p-mint-600);
+  --color-success-bg: var(--p-mint-100);
+  --color-success-ink: var(--p-mint-800);
+  --color-live-emerald: var(--p-mint-400);
+
+  --color-warning: var(--p-amber-600);
+  --color-warning-bg: var(--p-amber-100);
+  --color-warning-ink: var(--p-amber-800);
+
+  --color-danger: var(--p-red-600);
+  --color-danger-bg: var(--p-red-100);
+  --color-danger-ink: var(--p-red-700);
+
+  --color-chart-primary: var(--p-indigo-500);
+  --color-chart-hot: var(--p-rose-400);
+
+  /* ---------------- Layer 3: Component & Legacy Compatibility Aliases ---------------- */
+  --canvas: var(--color-bg-canvas);
+  --paper: var(--color-surface);
+  --paper-soft: var(--color-surface-subtle);
+  --surface-muted: var(--color-surface-subtle);
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --line: var(--color-border-subtle);
+  --line-strong: var(--color-border);
+  --border-color: var(--color-border-subtle);
+  --accent: var(--color-primary);
+  --accent-soft: var(--color-primary-soft);
+  --sage: var(--color-success);
+  --slate: var(--bento-indigo-ink);
+  --ochre: var(--color-warning);
+  --font: var(--font-sans);
+  --mono: var(--font-mono);
+
+  /* 动效节奏令牌 */
+  --ease-bento: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-normal: 240ms;
+}

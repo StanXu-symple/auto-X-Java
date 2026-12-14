@@ -335,16 +335,16 @@ pre,
   max-height: 150px;
 }
 .result {
-  padding: 16px;
+  padding: 16px 18px;
   margin-top: 10px;
-  background: var(--surface-muted, #f6f7f9);
-  border-radius: 8px;
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-tile);
 }
 .result p {
   white-space: pre-wrap;
 }
 .error-text {
-  color: #b91c1c;
+  color: var(--color-danger-ink);
   margin: 8px 0;
 }
 </style>
