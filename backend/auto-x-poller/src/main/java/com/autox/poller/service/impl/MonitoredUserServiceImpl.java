@@ -1,7 +1,7 @@
 package com.autox.poller.service.impl;
 
-import com.autox.common.components.NewTweetIngestedHandler;
 import com.autox.common.dto.IngestedTweetEventDTO;
+import com.autox.common.dto.NewTweetsIngestedEvent;
 import com.autox.common.enums.ErrorCodeEnum;
 import com.autox.common.exception.BusinessException;
 import com.autox.common.vo.PaginatedVO;
@@ -29,6 +29,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,7 +55,7 @@ import static com.autox.poller.config.PollerExecutorConfig.POLLER_TASK_EXECUTOR_
  * 3. 分页高水位安全推进：单次轮询最多拉取 MAX_PAGES_PER_POLL_RUN 页；若仍有 nextToken 未读完，
  *    将 paginationToken 与本轮 newestId 暂存，仅当所有分页补齐后才正式推进 lastTweetId，杜绝漏采中间推文。
  * 4. 幂等入库与下游分发：基于 tweets.tweet_id 唯一约束执行 ON CONFLICT DO NOTHING，仅针对真正新入库的推文
- *    创建原帖截图任务并通过 NewTweetIngestedHandler 接口列表通知 AI 监听任务和 QQ 群推送模块。
+ *    创建原帖截图任务并通过 ApplicationEventPublisher 发布 NewTweetsIngestedEvent 领域事件，单向通知 AI 与 QQ 模块。
  */
 @Slf4j
 @Service
@@ -66,7 +67,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
     private final TweetScreenshotMapper screenshotMapper;
     private final AppSettingService appSettingService;
     private final XSourceCredentialService credentialService;
-    private final List<NewTweetIngestedHandler> ingestedHandlers;
+    private final ApplicationEventPublisher eventPublisher;
     private final Executor pollerExecutor;
 
     public MonitoredUserServiceImpl(MonitoredUserMapper monitoredUserMapper,
@@ -75,7 +76,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
                                     TweetScreenshotMapper screenshotMapper,
                                     AppSettingService appSettingService,
                                     XSourceCredentialService credentialService,
-                                    List<NewTweetIngestedHandler> ingestedHandlers,
+                                    ApplicationEventPublisher eventPublisher,
                                     @Qualifier(POLLER_TASK_EXECUTOR_BEAN) Executor pollerExecutor) {
         this.monitoredUserMapper = monitoredUserMapper;
         this.tweetMapper = tweetMapper;
@@ -83,7 +84,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         this.screenshotMapper = screenshotMapper;
         this.appSettingService = appSettingService;
         this.credentialService = credentialService;
-        this.ingestedHandlers = ingestedHandlers != null ? ingestedHandlers : Collections.emptyList();
+        this.eventPublisher = eventPublisher;
         this.pollerExecutor = pollerExecutor;
     }
 
@@ -503,12 +504,10 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         if (newlyIngestedEvents == null || newlyIngestedEvents.isEmpty()) {
             return;
         }
-        for (NewTweetIngestedHandler handler : ingestedHandlers) {
-            try {
-                handler.onNewTweetsIngested(newlyIngestedEvents);
-            } catch (Exception ex) {
-                log.error("新推文入库下游处理器执行异常: handler={}", handler.getClass().getSimpleName(), ex);
-            }
+        try {
+            eventPublisher.publishEvent(new NewTweetsIngestedEvent(newlyIngestedEvents));
+        } catch (Exception ex) {
+            log.error("发布新推文入库领域事件异常: count={}", newlyIngestedEvents.size(), ex);
         }
     }
 
