@@ -19,6 +19,12 @@ tmp/
 *.log
 *.pid
 
+# 项目级 skills 内置数据目录需纳入版本控制，仅忽略 Python 字节码缓存
+!.agents/skills/**/data/
+!.claude/skills/**/data/
+__pycache__/
+*.pyc
+
 # 本地敏感环境变量
 .env
 .env.local
