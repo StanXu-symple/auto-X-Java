@@ -15,7 +15,7 @@ spring:
     init:
       mode: always
       schema-locations:
-        - classpath:db/migrations/001_listen_task_screenshot.sql
+        - classpath:db/migrations/002_monitored_user_screenshot.sql
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://${POSTGRES_HOST:127.0.0.1}:${POSTGRES_PORT:5432}/${POSTGRES_DB:xsentinel}

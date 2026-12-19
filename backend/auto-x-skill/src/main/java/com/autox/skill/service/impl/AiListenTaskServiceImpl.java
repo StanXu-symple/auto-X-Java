@@ -158,9 +158,6 @@ public class AiListenTaskServiceImpl implements AiListenTaskService {
         entity.setAutoPublishChannels(jsonComponent.toJson(
                 request.getAutoPublishChannels() != null ? request.getAutoPublishChannels() : Collections.emptyList()
         ));
-        if (request.getScreenshotEnabled() != null || entity.getScreenshotEnabled() == null) {
-            entity.setScreenshotEnabled(Boolean.TRUE.equals(request.getScreenshotEnabled()));
-        }
         entity.setQqBotId(request.getQqBotId());
         entity.setQqGroupOpenids(jsonComponent.toJson(
                 request.getQqGroupOpenids() != null ? request.getQqGroupOpenids() : Collections.emptyList()
@@ -215,9 +212,6 @@ public class AiListenTaskServiceImpl implements AiListenTaskService {
         entity.setAutoPublishChannels(jsonComponent.toJson(
                 request.getAutoPublishChannels() != null ? request.getAutoPublishChannels() : Collections.emptyList()
         ));
-        if (request.getScreenshotEnabled() != null || entity.getScreenshotEnabled() == null) {
-            entity.setScreenshotEnabled(Boolean.TRUE.equals(request.getScreenshotEnabled()));
-        }
         entity.setQqBotId(request.getQqBotId());
         entity.setQqGroupOpenids(jsonComponent.toJson(
                 request.getQqGroupOpenids() != null ? request.getQqGroupOpenids() : Collections.emptyList()
@@ -440,7 +434,6 @@ public class AiListenTaskServiceImpl implements AiListenTaskService {
         bf.setToAt(toAt);
         bf.setConfigSnapshot(jsonComponent.toJson(Map.of(
                 "task_version", task.getConfigVersion(),
-                SkillConstants.SCREENSHOT_ENABLED, Boolean.TRUE.equals(task.getScreenshotEnabled()),
                 "exclude_legacy_generated", excludeLegacy
         )));
         bf.setStatus(BackfillStatusEnum.PENDING.getCode());
@@ -584,7 +577,6 @@ public class AiListenTaskServiceImpl implements AiListenTaskService {
                 .skillIds(skillIds)
                 .skills(skillItems)
                 .autoPublishChannels(jsonComponent.toStringListOrEmpty(e.getAutoPublishChannels()))
-                .screenshotEnabled(e.getScreenshotEnabled())
                 .qqBotId(e.getQqBotId())
                 .qqGroupOpenids(jsonComponent.toStringListOrEmpty(e.getQqGroupOpenids()))
                 .featureCode(e.getFeatureCode())

@@ -117,7 +117,6 @@ const form = reactive<AiListenTaskPayload>({
   listen_mode: 'original',
   skill_ids: [],
   auto_publish_channels: [],
-  screenshot_enabled: false,
   qq_bot_id: null,
   qq_group_openids: [],
   initial_sync_days: 0,
@@ -375,7 +374,6 @@ function setForm(task?: AiListenTask) {
     listen_mode: (task?.listen_mode || 'original') as AiListenMode,
     skill_ids: [...(task?.skill_ids || [])],
     auto_publish_channels: [...(task?.auto_publish_channels || [])],
-    screenshot_enabled: task?.screenshot_enabled ?? false,
     qq_bot_id: task?.qq_bot_id ?? null,
     qq_group_openids: [...(task?.qq_group_openids || [])],
     initial_sync_days: task?.initial_sync_days || 0,
@@ -417,7 +415,6 @@ function payload(): AiListenTaskPayload {
     listen_mode: form.listen_mode,
     skill_ids: [...form.skill_ids],
     auto_publish_channels: [...form.auto_publish_channels],
-    screenshot_enabled: form.screenshot_enabled,
     qq_bot_id: form.auto_publish_channels.includes('qq') ? form.qq_bot_id : null,
     qq_group_openids: form.auto_publish_channels.includes('qq') ? [...form.qq_group_openids] : [],
     initial_sync_days: form.initial_sync_days,
@@ -490,7 +487,6 @@ async function save(state?: 'enabled' | 'paused') {
         listen_mode: data.listen_mode,
         skill_ids: data.skill_ids,
         auto_publish_channels: data.auto_publish_channels,
-        screenshot_enabled: data.screenshot_enabled,
         qq_bot_id: data.qq_bot_id,
         qq_group_openids: data.qq_group_openids,
         max_attempts_override: data.max_attempts_override,
@@ -707,7 +703,6 @@ function payloadFromTask(task: AiListenTask): AiListenTaskPayload {
     listen_mode: task.listen_mode,
     skill_ids: [...task.skill_ids],
     auto_publish_channels: [...(task.auto_publish_channels || [])],
-    screenshot_enabled: task.screenshot_enabled ?? false,
     qq_bot_id: task.qq_bot_id ?? null,
     qq_group_openids: [...(task.qq_group_openids || [])],
     initial_sync_days: task.initial_sync_days,
@@ -874,7 +869,7 @@ onMounted(async () => {
             ><a-tooltip :title="taskAccounts(record)"
               ><span class="one-line">{{ taskAccounts(record) }}</span></a-tooltip
             >
-            <div class="muted">{{ modeLabel(record.listen_mode) }} · {{ record.screenshot_enabled ? '自动截图' : '不截图' }}</div></template
+            <div class="muted">{{ modeLabel(record.listen_mode) }}</div></template
           ></a-table-column
         >
         <a-table-column title="Skills 与提示词" :width="170"
@@ -1003,12 +998,6 @@ onMounted(async () => {
           ><a-select v-model:value="form.listen_mode" :options="modeOptions" />
           <div class="muted">回复包括串文，转推包括引用；采集范围由账号设置决定。</div></a-form-item
         >
-        <a-form-item label="自动截取原帖">
-          <a-switch v-model:checked="form.screenshot_enabled" />
-          <div class="muted">
-            新推文和历史回填进入创作队列时截图，同一推文只截一次。需启动 xhs-worker，关闭不影响文字创作。
-          </div>
-        </a-form-item>
         <a-alert
           v-if="limitedAccounts.length"
           type="warning"
@@ -1277,9 +1266,6 @@ onMounted(async () => {
           ><a-descriptions-item label="监听范围">{{ taskAccounts(detail) }}</a-descriptions-item
           ><a-descriptions-item label="模式">{{
             modeLabel(detail.listen_mode)
-          }}</a-descriptions-item
-          ><a-descriptions-item label="自动截取原帖" :span="2">{{
-            detail.screenshot_enabled ? '已开启' : '已关闭'
           }}</a-descriptions-item
           ><a-descriptions-item label="Skills 与提示词" :span="2">{{
             taskSkills(detail)

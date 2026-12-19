@@ -14,8 +14,8 @@ import java.util.List;
  */
 public interface TweetService {
 
-    /** 按推文唯一标识创建截图任务，不覆盖其他监听任务或手动操作已有的记录。 */
-    void enqueueScreenshotIfAbsent(TweetEntity tweet);
+    /** 按推文唯一标识创建截图任务，不覆盖已有截图或手动操作记录。 */
+    void enqueueScreenshotIfAbsent(TweetEntity tweet, String username);
 
     /**
      * 分页检索采集推文列表

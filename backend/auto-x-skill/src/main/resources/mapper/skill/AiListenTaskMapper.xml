@@ -6,7 +6,7 @@
     <insert id="insertTaskWithJson" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_listen_tasks (
             owner_admin_id, name, desired_state, queue_hold_reason, all_monitored_users,
-            listen_mode, auto_publish_channels, screenshot_enabled, qq_bot_id, qq_group_openids, feature_code,
+            listen_mode, auto_publish_channels, qq_bot_id, qq_group_openids, feature_code,
             config_version, activated_at, effective_from, initial_sync_days,
             initial_backfill_from, initial_backfill_to, archived_at,
             max_attempts_override, language_override, tone_override, max_output_tokens_override,
@@ -15,7 +15,7 @@
             #{ownerAdminId}, #{name}, #{desiredState}, #{queueHoldReason}, #{allMonitoredUsers},
             #{listenMode},
             CAST(COALESCE(#{autoPublishChannels}, '[]') AS jsonb),
-            #{screenshotEnabled}, #{qqBotId},
+            #{qqBotId},
             CAST(COALESCE(#{qqGroupOpenids}, '[]') AS jsonb),
             #{featureCode}, #{configVersion}, #{activatedAt}, #{effectiveFrom}, #{initialSyncDays},
             #{initialBackfillFrom}, #{initialBackfillTo}, #{archivedAt},
@@ -32,7 +32,6 @@
             all_monitored_users = #{allMonitoredUsers},
             listen_mode = #{listenMode},
             auto_publish_channels = CAST(COALESCE(#{autoPublishChannels}, '[]') AS jsonb),
-            screenshot_enabled = #{screenshotEnabled},
             qq_bot_id = #{qqBotId},
             qq_group_openids = CAST(COALESCE(#{qqGroupOpenids}, '[]') AS jsonb),
             config_version = #{configVersion},

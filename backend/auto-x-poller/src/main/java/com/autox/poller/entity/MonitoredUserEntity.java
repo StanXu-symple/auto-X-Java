@@ -33,6 +33,8 @@ public class MonitoredUserEntity {
 
     private Boolean includeRetweets;
 
+    private Boolean screenshotEnabled;
+
     private Integer initialSyncDays;
 
     private Integer pollIntervalSeconds;

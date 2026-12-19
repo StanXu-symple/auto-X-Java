@@ -36,6 +36,8 @@ public class MonitoredUserVO {
 
     private Boolean includeRetweets;
 
+    private Boolean screenshotEnabled;
+
     private Integer initialSyncDays;
 
     private Instant archivedAt;

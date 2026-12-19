@@ -133,7 +133,7 @@ public class AiGenerationServiceImpl implements AiGenerationService {
                 : "manual:" + tweet.getId() + ":" + UUID.randomUUID();
 
         AiGenerationJobEntity job = buildJobEntity(
-                tweet, null, AiTriggerTypeEnum.MANUAL, false,
+                tweet, null, AiTriggerTypeEnum.MANUAL.getCode(), true,
                 skills, aiSetting, ds.model(), idempotencyKey
         );
         jobMapper.insertJobIdempotent(job);
@@ -190,8 +190,12 @@ public class AiGenerationServiceImpl implements AiGenerationService {
                 if (tweet == null) {
                     continue;
                 }
-                enqueueListenJob(tweet, task, skills, aiSetting, defaultModel,
-                        Boolean.TRUE.equals(task.getScreenshotEnabled()));
+                String idemKey = "listen_task:" + task.getId() + ":" + tweet.getId();
+                AiGenerationJobEntity job = buildJobEntity(
+                        tweet, task, AiTriggerTypeEnum.LISTEN_TASK.getCode(), false,
+                        skills, aiSetting, defaultModel, idemKey
+                );
+                jobMapper.insertJobIdempotent(job);
             }
         }
     }
@@ -226,12 +230,15 @@ public class AiGenerationServiceImpl implements AiGenerationService {
                         userIds, task.getListenMode(), bf.getFromAt(), bf.getToAt(), 200
                 );
 
-                // 以提交回填时的开关为准，旧回填没有该字段时不补发截图请求。
-                boolean screenshotEnabled = Boolean.TRUE.equals(jsonComponent.toMapOrEmpty(bf.getConfigSnapshot())
-                        .get(SkillConstants.SCREENSHOT_ENABLED));
                 int enqueued = 0;
                 for (TweetEntity tweet : matchedTweets) {
-                    if (enqueueListenJob(tweet, task, skills, aiSetting, modelName, screenshotEnabled)) {
+                    String idemKey = "listen_task:" + task.getId() + ":" + tweet.getId();
+                    AiGenerationJobEntity job = buildJobEntity(
+                            tweet, task, AiTriggerTypeEnum.LISTEN_TASK.getCode(), false,
+                            skills, aiSetting, modelName, idemKey
+                    );
+                    int inserted = jobMapper.insertJobIdempotent(job);
+                    if (inserted > 0) {
                         enqueued++;
                     }
                 }
@@ -327,15 +334,6 @@ public class AiGenerationServiceImpl implements AiGenerationService {
             }
             String excerpt = resultObj.get("excerpt") != null ? String.valueOf(resultObj.get("excerpt")) : null;
             Object metaNode = resultObj.get("metadata");
-            // 截图文件按推文共享，但是否关联到草稿由各自的任务快照决定。
-            if (taskSnap.get(SkillConstants.SCREENSHOT_ENABLED) instanceof Boolean enabled) {
-                Map<String, Object> metadata = new LinkedHashMap<>();
-                if (metaNode instanceof Map<?, ?> fields) {
-                    fields.forEach((key, value) -> metadata.put(String.valueOf(key), value));
-                }
-                metadata.put(AiConstants.INCLUDE_SOURCE_SCREENSHOT, enabled);
-                metaNode = metadata;
-            }
 
             Instant doneAt = Instant.now();
             AiDraftEntity draft = new AiDraftEntity();
@@ -653,24 +651,10 @@ public class AiGenerationServiceImpl implements AiGenerationService {
         return true;
     }
 
-    private boolean enqueueListenJob(TweetEntity tweet, AiListenTaskEntity task, List<AiSkillEntity> skills,
-                                     AiSettingEntity setting, String model, boolean screenshotEnabled) {
-        String idemKey = "listen_task:" + task.getId() + ":" + tweet.getId();
-        AiGenerationJobEntity job = buildJobEntity(tweet, task, AiTriggerTypeEnum.LISTEN_TASK, screenshotEnabled,
-                skills, setting, model, idemKey);
-        if (jobMapper.insertJobIdempotent(job) == 0) {
-            return false;
-        }
-        if (screenshotEnabled) {
-            tweetService.enqueueScreenshotIfAbsent(tweet);
-        }
-        return true;
-    }
-
     private AiGenerationJobEntity buildJobEntity(TweetEntity tweet,
                                                  AiListenTaskEntity task,
-                                                 AiTriggerTypeEnum triggerType,
-                                                 boolean screenshotEnabled,
+                                                 String triggerType,
+                                                 boolean manual,
                                                  List<AiSkillEntity> skills,
                                                  AiSettingEntity aiSetting,
                                                  String modelName,
@@ -694,7 +678,6 @@ public class AiGenerationServiceImpl implements AiGenerationService {
         String taskSnapshotJson = null;
         if (task != null) {
             Map<String, Object> snap = new LinkedHashMap<>();
-            snap.put(SkillConstants.SCREENSHOT_ENABLED, screenshotEnabled);
             snap.put("task_id", task.getId());
             snap.put("task_name", task.getName());
             snap.put("config_version", task.getConfigVersion());
@@ -711,7 +694,7 @@ public class AiGenerationServiceImpl implements AiGenerationService {
         AiGenerationJobEntity job = new AiGenerationJobEntity();
         job.setSourceTweetId(tweet.getId());
         job.setListenTaskId(task != null ? task.getId() : null);
-        job.setTriggerType(triggerType.getCode());
+        job.setTriggerType(triggerType);
         job.setTaskSnapshot(taskSnapshotJson);
         job.setTaskConfigVersion(task != null ? task.getConfigVersion() : null);
         job.setLifetimeAttempts(0);
@@ -727,7 +710,7 @@ public class AiGenerationServiceImpl implements AiGenerationService {
         job.setAttempts(0);
         job.setMaxAttempts(maxAttempts);
         job.setNextAttemptAt(now);
-        job.setManual(triggerType == AiTriggerTypeEnum.MANUAL);
+        job.setManual(manual);
         job.setSourceTextHash(cipherComponent.sha256Hex(tweet.getText()));
         job.setCreatedAt(now);
         job.setUpdatedAt(now);

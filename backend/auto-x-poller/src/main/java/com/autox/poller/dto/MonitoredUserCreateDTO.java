@@ -19,4 +19,6 @@ public class MonitoredUserCreateDTO {
     private Boolean includeReplies = Boolean.TRUE;
 
     private Boolean includeRetweets = Boolean.TRUE;
+
+    private Boolean screenshotEnabled = Boolean.FALSE;
 }

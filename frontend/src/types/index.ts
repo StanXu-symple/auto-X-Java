@@ -59,6 +59,7 @@ export interface MonitoredUser {
   effective_poll_interval_seconds: number
   include_replies?: boolean
   include_retweets?: boolean
+  screenshot_enabled?: boolean
   last_polled_at?: string | null
   next_poll_at?: string | null
   last_tweet_id?: string | null
@@ -76,12 +77,14 @@ export interface CreateMonitoredUserPayload {
   poll_interval_seconds: number | null
   include_replies?: boolean
   include_retweets?: boolean
+  screenshot_enabled?: boolean
 }
 
 export interface UpdateMonitoredUserPayload {
   poll_interval_seconds?: number | null
   include_replies?: boolean
   include_retweets?: boolean
+  screenshot_enabled?: boolean
 }
 
 export interface ManualPollResponse {
@@ -704,7 +707,6 @@ export interface AiListenTaskPayload {
   listen_mode: AiListenMode
   skill_ids: EntityId[]
   auto_publish_channels: AiListenPublishChannel[]
-  screenshot_enabled: boolean
   qq_bot_id: EntityId | null
   qq_group_openids: string[]
   initial_sync_days: number
@@ -743,7 +745,6 @@ export interface AiListenTask {
   listen_mode: AiListenMode
   skill_ids: EntityId[]
   auto_publish_channels: AiListenPublishChannel[]
-  screenshot_enabled: boolean
   qq_bot_id: EntityId | null
   qq_group_openids: string[]
   initial_sync_days: number

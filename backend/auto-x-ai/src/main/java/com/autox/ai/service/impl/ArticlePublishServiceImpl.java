@@ -174,7 +174,7 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
         }
         if (request.getIncludeSourceScreenshot() != null) {
             Map<String, Object> meta = new LinkedHashMap<>(jsonComponent.toMapOrEmpty(entity.getMetadata()));
-            meta.put(AiConstants.INCLUDE_SOURCE_SCREENSHOT, request.getIncludeSourceScreenshot());
+            meta.put("include_source_screenshot", request.getIncludeSourceScreenshot());
             entity.setMetadata(jsonComponent.toJson(meta));
         }
         entity.setUpdatedAt(Instant.now());
@@ -716,7 +716,7 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
     private List<XhsJobSubmitRequestDTO.EncodedImageFileDTO> collectArticleEncodedImages(AiDraftEntity article) {
         List<XhsJobSubmitRequestDTO.EncodedImageFileDTO> list = new ArrayList<>();
         Map<String, Object> meta = jsonComponent.toMapOrEmpty(article.getMetadata());
-        boolean includeShot = !Boolean.FALSE.equals(meta.get(AiConstants.INCLUDE_SOURCE_SCREENSHOT));
+        boolean includeShot = !Boolean.FALSE.equals(meta.get("include_source_screenshot"));
 
         if (includeShot && article.getSourceTweetId() != null) {
             TweetEntity tw = tweetService.getEntityByDbId(article.getSourceTweetId());
@@ -822,7 +822,7 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
                 }
             }
             Map<String, Object> meta = jsonComponent.toMapOrEmpty(d.getMetadata());
-            Boolean includeShot = !Boolean.FALSE.equals(meta.get(AiConstants.INCLUDE_SOURCE_SCREENSHOT));
+            Boolean includeShot = !Boolean.FALSE.equals(meta.get("include_source_screenshot"));
 
             return AiResponsesVO.ArticleVO.builder()
                     .id(d.getId())

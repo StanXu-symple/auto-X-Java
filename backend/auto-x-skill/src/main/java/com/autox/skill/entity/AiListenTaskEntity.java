@@ -31,7 +31,6 @@ public class AiListenTaskEntity {
 
     private String autoPublishChannels;
 
-    private Boolean screenshotEnabled;
     private Integer qqBotId;
 
     private String qqGroupOpenids;

@@ -29,6 +29,7 @@ const form = reactive({
   useGlobal: true,
   include_replies: true,
   include_retweets: true,
+  screenshot_enabled: false,
 })
 const historyOptions = [
   ...[1, 3, 7, 15, 30, 90, 180, 365].map((value) => ({ label: `最近 ${value} 天`, value })),
@@ -65,6 +66,7 @@ function openEditor(item?: MonitoredUser) {
   form.useGlobal = item ? item.poll_interval_seconds == null : true
   form.include_replies = item?.include_replies ?? true
   form.include_retweets = item?.include_retweets ?? true
+  form.screenshot_enabled = item?.screenshot_enabled ?? false
   editorOpen.value = true
 }
 async function save() {
@@ -89,6 +91,7 @@ async function save() {
       poll_interval_seconds: form.useGlobal ? null : Number(form.interval),
       include_replies: form.include_replies,
       include_retweets: form.include_retweets,
+      screenshot_enabled: form.screenshot_enabled,
     }
     editing.value
       ? await monitoredUsersApi.update(editing.value.id, payload as UpdateMonitoredUserPayload)
@@ -214,6 +217,7 @@ onMounted(load)
         ><a-table-column title="账号" data-index="username"
           ><template #default="{ record }"
             ><strong>@{{ record.username }}</strong>
+            <a-tag v-if="record.screenshot_enabled" color="blue">自动截图</a-tag>
             <div class="muted">{{ record.display_name || '未设置显示名称' }}</div></template
           ></a-table-column
         ><a-table-column title="状态"
@@ -297,7 +301,11 @@ onMounted(load)
               style="width: 100%" /></a-space></a-form-item
         ><a-form-item label="采集范围"
           ><a-checkbox v-model:checked="form.include_retweets">包含转推</a-checkbox
-          ><a-checkbox v-model:checked="form.include_replies">包含回复</a-checkbox></a-form-item
+          ><a-checkbox v-model:checked="form.include_replies">包含回复</a-checkbox>
+          <a-checkbox v-model:checked="form.screenshot_enabled">自动截取原帖</a-checkbox>
+          <div class="muted">
+            开启后为新采集的推文截图，含首次同步，不补截已入库内容。需启动 xhs-worker。
+          </div></a-form-item
         ></a-form
       ></a-modal
     >

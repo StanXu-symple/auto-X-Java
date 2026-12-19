@@ -182,15 +182,12 @@ public class TweetServiceImpl implements TweetService {
     }
 
     @Override
-    public void enqueueScreenshotIfAbsent(TweetEntity tweet) {
-        // 多个监听任务可能同时命中同一推文，由数据库唯一键保证只创建一次。
-        screenshotMapper.insertPendingIfAbsent(newPendingScreenshot(tweet, Instant.now()));
+    public void enqueueScreenshotIfAbsent(TweetEntity tweet, String username) {
+        screenshotMapper.insertPendingIfAbsent(newPendingScreenshot(tweet, username, Instant.now()));
     }
 
-    private TweetScreenshotEntity newPendingScreenshot(TweetEntity tweet, Instant now) {
+    private TweetScreenshotEntity newPendingScreenshot(TweetEntity tweet, String username, Instant now) {
         String tweetId = tweet.getTweetId();
-        MonitoredUserEntity user = monitoredUserMapper.selectById(tweet.getMonitoredUserId());
-        String username = user != null ? user.getUsername() : "x";
         TweetScreenshotEntity record = new TweetScreenshotEntity();
         record.setTweetId(tweetId);
         record.setStatus(ScreenshotStatusEnum.PENDING.getCode());
@@ -211,7 +208,8 @@ public class TweetServiceImpl implements TweetService {
 
         TweetScreenshotEntity record = screenshotMapper.selectById(tweetId);
         if (record == null) {
-            record = newPendingScreenshot(tweet, now);
+            MonitoredUserEntity user = monitoredUserMapper.selectById(tweet.getMonitoredUserId());
+            record = newPendingScreenshot(tweet, user != null ? user.getUsername() : "x", now);
             screenshotMapper.insert(record);
         } else if (!ScreenshotStatusEnum.RUNNING.getCode().equals(record.getStatus())) {
             record.setStatus(ScreenshotStatusEnum.PENDING.getCode());

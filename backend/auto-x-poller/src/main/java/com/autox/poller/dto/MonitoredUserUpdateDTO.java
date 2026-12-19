@@ -13,4 +13,6 @@ public class MonitoredUserUpdateDTO {
     private Boolean includeReplies;
 
     private Boolean includeRetweets;
+
+    private Boolean screenshotEnabled;
 }

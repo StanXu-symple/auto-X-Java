@@ -22,6 +22,7 @@ import com.autox.poller.mapper.PollingLogMapper;
 import com.autox.poller.mapper.TweetMapper;
 import com.autox.poller.service.AppSettingService;
 import com.autox.poller.service.MonitoredUserService;
+import com.autox.poller.service.TweetService;
 import com.autox.poller.service.XSourceCredentialService;
 import com.autox.poller.vo.MonitoredUserVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -62,6 +63,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
 
     private final MonitoredUserMapper monitoredUserMapper;
     private final TweetMapper tweetMapper;
+    private final TweetService tweetService;
     private final PollingLogMapper pollingLogMapper;
     private final AppSettingService appSettingService;
     private final XSourceCredentialService credentialService;
@@ -70,6 +72,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
 
     public MonitoredUserServiceImpl(MonitoredUserMapper monitoredUserMapper,
                                     TweetMapper tweetMapper,
+                                    TweetService tweetService,
                                     PollingLogMapper pollingLogMapper,
                                     AppSettingService appSettingService,
                                     XSourceCredentialService credentialService,
@@ -77,6 +80,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
                                     @Qualifier(POLLER_TASK_EXECUTOR_BEAN) Executor pollerExecutor) {
         this.monitoredUserMapper = monitoredUserMapper;
         this.tweetMapper = tweetMapper;
+        this.tweetService = tweetService;
         this.pollingLogMapper = pollingLogMapper;
         this.appSettingService = appSettingService;
         this.credentialService = credentialService;
@@ -157,6 +161,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
             existing.setPollIntervalSeconds(request.getPollIntervalSeconds());
             existing.setIncludeReplies(Boolean.TRUE.equals(request.getIncludeReplies()));
             existing.setIncludeRetweets(Boolean.TRUE.equals(request.getIncludeRetweets()));
+            existing.setScreenshotEnabled(Boolean.TRUE.equals(request.getScreenshotEnabled()));
             existing.setInitialSyncDays(request.getInitialSyncDays() != null ? request.getInitialSyncDays() : 7);
             existing.setNextPollAt(now);
             existing.setLastError(null);
@@ -173,6 +178,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         entity.setIsActive(Boolean.TRUE);
         entity.setIncludeReplies(request.getIncludeReplies() == null || request.getIncludeReplies());
         entity.setIncludeRetweets(request.getIncludeRetweets() == null || request.getIncludeRetweets());
+        entity.setScreenshotEnabled(Boolean.TRUE.equals(request.getScreenshotEnabled()));
         entity.setInitialSyncDays(request.getInitialSyncDays() != null ? request.getInitialSyncDays() : 7);
         entity.setPollIntervalSeconds(request.getPollIntervalSeconds());
         entity.setStatus(MonitoredUserStatusEnum.ACTIVE.getCode());
@@ -195,6 +201,9 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         entity.setPollIntervalSeconds(request.getPollIntervalSeconds());
         if (request.getIncludeReplies() != null) {
             entity.setIncludeReplies(request.getIncludeReplies());
+        }
+        if (request.getScreenshotEnabled() != null) {
+            entity.setScreenshotEnabled(request.getScreenshotEnabled());
         }
         if (request.getIncludeRetweets() != null) {
             entity.setIncludeRetweets(request.getIncludeRetweets());
@@ -369,6 +378,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
                         int affected = tweetMapper.insertTweetIdempotent(tweetEntity);
                         if (affected > 0) {
                             insertedCount++;
+                            enqueueAccountScreenshot(account, tweetEntity);
                             newlyIngestedEvents.add(IngestedTweetEventDTO.builder()
                                     .tweetDbId(tweetEntity.getId())
                                     .tweetId(tweetEntity.getTweetId())
@@ -504,6 +514,18 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         pollingLogMapper.updateById(logRecord);
     }
 
+    private void enqueueAccountScreenshot(MonitoredUserEntity account, TweetEntity tweet) {
+        if (!Boolean.TRUE.equals(account.getScreenshotEnabled())) {
+            return;
+        }
+        // 推文已入库，截图入队异常不能阻断后续推文采集或下游入库通知。
+        try {
+            tweetService.enqueueScreenshotIfAbsent(tweet, account.getUsername());
+        } catch (Exception ex) {
+            log.warn("推文 {} 截图入队失败", tweet.getTweetId(), ex);
+        }
+    }
+
     private void dispatchDownstreamHandlers(List<IngestedTweetEventDTO> newlyIngestedEvents) {
         if (newlyIngestedEvents == null || newlyIngestedEvents.isEmpty()) {
             return;
@@ -609,6 +631,7 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
                 .effectivePollIntervalSeconds(effective)
                 .includeReplies(entity.getIncludeReplies())
                 .includeRetweets(entity.getIncludeRetweets())
+                .screenshotEnabled(entity.getScreenshotEnabled())
                 .initialSyncDays(entity.getInitialSyncDays())
                 .archivedAt(entity.getArchivedAt())
                 .lastPolledAt(entity.getLastPolledAt())
