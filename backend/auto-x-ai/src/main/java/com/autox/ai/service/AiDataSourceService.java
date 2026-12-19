@@ -18,6 +18,9 @@ public interface AiDataSourceService {
 
     List<String> listRemoteModels();
 
+    /** 根据未保存的连接参数获取模型，不修改当前生效的数据源。 */
+    List<String> discoverModels(AiRequestsDTO.ModelDiscoveryDTO request);
+
     void deleteDataSource();
 
     /**

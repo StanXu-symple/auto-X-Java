@@ -14,6 +14,7 @@ import com.autox.skill.dto.SkillRequestsDTO;
 import com.autox.skill.entity.AiFeatureEntity;
 import com.autox.skill.entity.AiSettingEntity;
 import com.autox.skill.entity.AiSkillEntity;
+import com.autox.skill.enums.ReasoningEffortEnum;
 import com.autox.skill.enums.SkillEnums.SkillContentTypeEnum;
 import com.autox.skill.enums.SkillEnums.SkillSourceTypeEnum;
 import com.autox.skill.mapper.AiFeatureMapper;
@@ -79,7 +80,7 @@ public class AiSkillServiceImpl implements AiSkillService {
         defaultSetting.setBaseUrl(SkillConstants.DEFAULT_OPENAI_BASE_URL);
         defaultSetting.setLanguage("zh-CN");
         defaultSetting.setTone("专业自然");
-        defaultSetting.setReasoningEffort("medium");
+        defaultSetting.setReasoningEffort(ReasoningEffortEnum.MEDIUM.getCode());
         defaultSetting.setMaxAttempts(3);
         defaultSetting.setMaxOutputTokens(2500);
         defaultSetting.setRequestTimeoutSeconds(60);
@@ -171,7 +172,7 @@ public class AiSkillServiceImpl implements AiSkillService {
             entity.setTone(request.getTone().trim());
         }
         if (request.getReasoningEffort() != null && !request.getReasoningEffort().isBlank()) {
-            entity.setReasoningEffort(request.getReasoningEffort().trim());
+            entity.setReasoningEffort(ReasoningEffortEnum.fromCode(request.getReasoningEffort().trim()).getCode());
         }
         if (request.getMaxAttempts() != null && request.getMaxAttempts() >= 1) {
             entity.setMaxAttempts(Math.min(request.getMaxAttempts(), 10));

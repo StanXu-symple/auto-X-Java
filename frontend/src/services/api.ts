@@ -455,6 +455,9 @@ export const aiDataSourceApi = {
   async test() {
     return dataOf(await http.post<Wrapped<AiDataSourceTestResult>>('/ai-data-source/test'))
   },
+  async discoverModels(payload: Pick<AiDataSourceSavePayload, 'base_url' | 'api_key'>) {
+    return dataOf(await http.post<Wrapped<{ models: string[] }>>('/ai-data-source/models', payload))
+  },
   async models() {
     return dataOf(await http.get<Wrapped<{ models: string[] }>>('/ai-data-source/models'))
   },

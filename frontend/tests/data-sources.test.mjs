@@ -154,3 +154,56 @@ test('authentication still protects merged and legacy data source routes', async
     globalThis.dataSourcesAuth.isAuthenticated = true
   }
 })
+
+test('AI 数据源可先获取模型再保存，切换地址后不复用旧密钥', async (t) => {
+  const path = `${directory}/AiDataSourceView.mjs`
+  const view = readFileSync(new URL('../src/views/AiDataSourceView.vue', import.meta.url), 'utf8')
+  const script = compile(compileScript(parse(view).descriptor, { id: 'ai-source' }).content)
+  writeFileSync(
+    path,
+    script.replace(/^import .+ from ['"](?!vue['"]).+['"];?$/gm, '') +
+      `\nconst aiDataSourceApi = globalThis.mockAiSource
+       const message = { success() {}, warning() {}, error(e) { throw Error(e) } }
+       const getErrorMessage = e => e.message
+       const CloudDownloadOutlined = null, ReloadOutlined = null, reasoningOptions = []`,
+  )
+  const requests = []
+  let saved
+  globalThis.mockAiSource = {
+    status: async () => ({ configured: false, reasoning_effort: 'medium' }),
+    discoverModels: async (body) => {
+      requests.push(body)
+      return { models: ['example'] }
+    },
+    save: async (body) => {
+      saved = body
+      return { configured: true, model: body.model, base_url: body.base_url }
+    },
+  }
+  t.after(() => delete globalThis.mockAiSource)
+  const { default: View } = await import(pathToFileURL(path).href)
+  View.render = () => null
+  const instance = ref()
+  const app = renderer.createApp({ render: () => h(View, { ref: instance }) })
+  app.mount({})
+  t.after(() => app.unmount())
+  await nextTick()
+  const state = instance.value.$.setupState
+  assert.equal(state.form.reasoning_effort, 'medium')
+  state.form.base_url = 'https://example.com/v1/'
+  state.form.api_key = 'test-key'
+  await state.fetchModels()
+  assert.deepEqual(requests, [{ base_url: 'https://example.com/v1', api_key: 'test-key' }])
+  assert.equal(saved, undefined)
+  assert.equal(state.form.model, 'example')
+  state.form.reasoning_effort = 'high'
+  await state.saveSource()
+  assert.equal(saved.reasoning_effort, 'high')
+  assert.equal(state.form.api_key, '')
+  await state.fetchModels()
+  assert.equal(requests[1].api_key, undefined)
+  state.form.base_url = 'https://other.example.com/v1'
+  assert.equal(state.options.length, 0)
+  await state.fetchModels()
+  assert.equal(requests.length, 2)
+})

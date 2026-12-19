@@ -43,6 +43,11 @@ public class AiDataSourceController {
         return Map.of("models", dataSourceService.listRemoteModels());
     }
 
+    @PostMapping("/models")
+    public Map<String, Object> discoverModels(@Valid @RequestBody AiRequestsDTO.ModelDiscoveryDTO body) {
+        return Map.of("models", dataSourceService.discoverModels(body));
+    }
+
     @DeleteMapping
     public MessageVO removeConfig() {
         dataSourceService.deleteDataSource();

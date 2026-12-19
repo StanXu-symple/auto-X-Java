@@ -29,6 +29,14 @@ public final class AiRequestsDTO {
         private String model;
 
         private String apiKey;
+        private String reasoningEffort;
+    }
+
+    @Data
+    public static class ModelDiscoveryDTO {
+        @NotBlank(message = "Base URL 不能为空")
+        private String baseUrl;
+        private String apiKey;
     }
 
     @Data

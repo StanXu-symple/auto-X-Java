@@ -1,6 +1,7 @@
 package com.autox.ai.service.impl;
 
 import com.autox.ai.components.AiModelProviderClient;
+import com.autox.ai.constant.AiConstants;
 import com.autox.ai.dto.AiRequestsDTO;
 import com.autox.ai.entity.AiDataSourceEntity;
 import com.autox.ai.mapper.AiDataSourceMapper;
@@ -12,9 +13,13 @@ import com.autox.common.enums.ErrorCodeEnum;
 import com.autox.common.enums.VerificationStatusEnum;
 import com.autox.common.exception.BusinessException;
 import com.autox.skill.constant.SkillConstants;
+import com.autox.skill.dto.SkillRequestsDTO;
+import com.autox.skill.enums.ReasoningEffortEnum;
+import com.autox.skill.service.AiSkillService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
@@ -25,13 +30,16 @@ import java.util.List;
 @Service
 public class AiDataSourceServiceImpl implements AiDataSourceService {
 
+    private final AiSkillService skillService;
     private final AiDataSourceMapper dataSourceMapper;
     private final CredentialCipherComponent cipherComponent;
     private final AiModelProviderClient modelProviderClient;
 
     public AiDataSourceServiceImpl(AiDataSourceMapper dataSourceMapper,
                                    CredentialCipherComponent cipherComponent,
-                                   AiModelProviderClient modelProviderClient) {
+                                   AiModelProviderClient modelProviderClient,
+                                   AiSkillService skillService) {
+        this.skillService = skillService;
         this.dataSourceMapper = dataSourceMapper;
         this.cipherComponent = cipherComponent;
         this.modelProviderClient = modelProviderClient;
@@ -48,9 +56,7 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
     public AiResponsesVO.AiDataSourceStatusVO saveDataSource(AiRequestsDTO.AiDataSourceSaveDTO request) {
         AiDataSourceEntity existing = dataSourceMapper.selectById(CommonConstants.SINGLETON_CONFIG_ID);
         String rawApiKey = request.getApiKey() != null ? request.getApiKey().trim() : "";
-        if (rawApiKey.isEmpty() && existing == null) {
-            throw new BusinessException(ErrorCodeEnum.UNPROCESSABLE_ENTITY, "首次配置 AI 数据源必须填写 API Key");
-        }
+        String baseUrl = resolveBaseUrl(request.getBaseUrl(), rawApiKey, existing);
 
         Instant now = Instant.now();
         AiDataSourceEntity entity = new AiDataSourceEntity();
@@ -59,7 +65,7 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
         entity.setProtocol(request.getProtocol() != null && !request.getProtocol().isBlank()
                 ? request.getProtocol().trim()
                 : SkillConstants.PROTOCOL_OPENAI_RESPONSES);
-        entity.setBaseUrl(request.getBaseUrl().trim().replaceAll("/+$", ""));
+        entity.setBaseUrl(baseUrl);
         entity.setModel(request.getModel().trim());
 
         if (!rawApiKey.isEmpty()) {
@@ -75,6 +81,12 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
         entity.setVersion(1);
         entity.setCreatedAt(now);
         entity.setUpdatedAt(now);
+        // 与创作、对话和工作流共用同一份推理设置，在同一个事务中保存。
+        if (request.getReasoningEffort() != null) {
+            var settings = new SkillRequestsDTO.AiSettingUpdateDTO();
+            settings.setReasoningEffort(ReasoningEffortEnum.fromCode(request.getReasoningEffort()).getCode());
+            skillService.updateAiSettings(settings);
+        }
         dataSourceMapper.upsertDataSource(entity);
 
         return toStatusVO(dataSourceMapper.selectById(CommonConstants.SINGLETON_CONFIG_ID));
@@ -90,7 +102,7 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
         Instant now = Instant.now();
         try {
             String plainKey = cipherComponent.decrypt(entity.getEncryptedApiKey());
-            List<String> models = modelProviderClient.listAvailableModels(entity.getBaseUrl(), plainKey, 25);
+            List<String> models = modelProviderClient.listAvailableModels(entity.getBaseUrl(), plainKey, AiConstants.MODEL_LIST_TIMEOUT_SECONDS);
             entity.setVerificationStatus(VerificationStatusEnum.VALID.getCode());
             entity.setLastVerifiedAt(now);
             entity.setLastError(null);
@@ -123,9 +135,49 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
     }
 
     @Override
+    public List<String> discoverModels(AiRequestsDTO.ModelDiscoveryDTO request) {
+        String key = request.getApiKey() == null ? "" : request.getApiKey().trim();
+        AiDataSourceEntity saved = dataSourceMapper.selectById(CommonConstants.SINGLETON_CONFIG_ID);
+        String base = resolveBaseUrl(request.getBaseUrl(), key, saved);
+        if (key.isEmpty()) key = cipherComponent.decrypt(saved.getEncryptedApiKey());
+        try {
+            return modelProviderClient.listAvailableModels(base, key, AiConstants.MODEL_LIST_TIMEOUT_SECONDS);
+        } catch (BusinessException ex) {
+            // 上游凭据被拒不代表管理员登录失效，不能向控制台返回登录态 401。
+            if (ex.getErrorCode() == ErrorCodeEnum.UNAUTHORIZED) {
+                throw new BusinessException(ErrorCodeEnum.UPSTREAM_ERROR, ex.getMessage());
+            }
+            throw ex;
+        }
+    }
+
+    private String resolveBaseUrl(String input, String key, AiDataSourceEntity saved) {
+        String base = input.trim().replaceAll(AiConstants.TRAILING_SLASHES, "");
+        URI uri;
+        try {
+            uri = URI.create(base);
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException(ErrorCodeEnum.UNPROCESSABLE_ENTITY, "Base URL 格式错误");
+        }
+        if (uri.getHost() == null || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
+                || !("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))) {
+            throw new BusinessException(ErrorCodeEnum.UNPROCESSABLE_ENTITY, "请填写不含凭据、查询参数或片段的 HTTP(S) 地址");
+        }
+        // 已有根路径网关保持原样；新填的裸域名默认使用标准版本路径。
+        if (uri.getRawPath().isEmpty() && (saved == null || !base.equals(saved.getBaseUrl()))) {
+            base += AiConstants.DEFAULT_API_PATH;
+        }
+        // 必须完整匹配地址（包括路径），禁止把已保存的密钥发送给其他网关。
+        if (key.isEmpty() && (saved == null || !base.equals(saved.getBaseUrl()) || saved.getEncryptedApiKey() == null)) {
+            throw new BusinessException(ErrorCodeEnum.UNPROCESSABLE_ENTITY, "首次配置或更换 Base URL 时请填写 API Key");
+        }
+        return base;
+    }
+
+    @Override
     public List<String> listRemoteModels() {
         ResolvedAiDataSource ds = requireActiveDataSource();
-        return modelProviderClient.listAvailableModels(ds.baseUrl(), ds.plainApiKey(), 25);
+        return modelProviderClient.listAvailableModels(ds.baseUrl(), ds.plainApiKey(), AiConstants.MODEL_LIST_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -152,9 +204,11 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
     }
 
     private AiResponsesVO.AiDataSourceStatusVO toStatusVO(AiDataSourceEntity e) {
+        String effort = skillService.getAiSettingEntity().getReasoningEffort();
         if (e == null) {
             return AiResponsesVO.AiDataSourceStatusVO.builder()
                     .configured(false)
+                    .reasoningEffort(effort)
                     .protocol(SkillConstants.PROTOCOL_OPENAI_RESPONSES)
                     .verificationStatus(VerificationStatusEnum.UNVERIFIED.getCode())
                     .version(0)
@@ -164,6 +218,7 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
         }
         return AiResponsesVO.AiDataSourceStatusVO.builder()
                 .configured(true)
+                .reasoningEffort(effort)
                 .name(e.getName())
                 .protocol(e.getProtocol())
                 .baseUrl(e.getBaseUrl())

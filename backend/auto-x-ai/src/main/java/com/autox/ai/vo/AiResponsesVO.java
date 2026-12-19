@@ -28,6 +28,7 @@ public final class AiResponsesVO {
         private String protocol;
         private String baseUrl;
         private String model;
+        private String reasoningEffort;
         private String keyHint;
         private String verificationStatus;
         private Instant lastVerifiedAt;

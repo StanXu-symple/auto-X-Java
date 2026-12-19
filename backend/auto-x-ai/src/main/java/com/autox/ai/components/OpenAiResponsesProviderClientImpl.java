@@ -1,5 +1,6 @@
 package com.autox.ai.components;
 
+import com.autox.skill.enums.ReasoningEffortEnum;
 import com.autox.common.components.JsonComponent;
 import com.autox.common.constant.HeaderConstants;
 import com.autox.common.enums.ErrorCodeEnum;
@@ -42,7 +43,7 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
         this.jsonComponent = jsonComponent;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(15))
-                .followRedirects(HttpClient.Redirect.NORMAL)
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     }
 
@@ -63,20 +64,24 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
             if (response.statusCode() != 200) {
                 throw new BusinessException(ErrorCodeEnum.UPSTREAM_ERROR, "拉取模型列表失败: HTTP " + response.statusCode());
             }
-            JsonNode root = jsonComponent.fromJson(response.body(), JsonNode.class);
+            JsonNode root = jsonComponent.getObjectMapper().readTree(response.body());
             List<String> models = new ArrayList<>();
             if (root != null && root.has("data") && root.get("data").isArray()) {
                 for (JsonNode item : root.get("data")) {
-                    if (item.hasNonNull("id")) {
-                        models.add(item.get("id").asText());
+                    if (item.path("id").isTextual() && !item.get("id").asText().isBlank()) {
+                        models.add(item.get("id").asText().trim());
                     }
                 }
             }
-            return models;
+            if (models.isEmpty()) {
+                throw new BusinessException(ErrorCodeEnum.UPSTREAM_ERROR, "网关未返回可用模型，请核对地址或手动填写模型 ID");
+            }
+            return models.stream().distinct().sorted().toList();
         } catch (BusinessException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new BusinessException(ErrorCodeEnum.UPSTREAM_ERROR, "连接 AI 数据源网关失败: " + ex.getMessage());
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new BusinessException(ErrorCodeEnum.UPSTREAM_ERROR, "无法读取模型列表，请检查网关地址及响应格式");
         }
     }
 
@@ -90,9 +95,7 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
         responsesPayload.put("instructions", req.getSystemInstructions());
         responsesPayload.put("input", req.getUserInput());
         responsesPayload.put("max_output_tokens", req.getMaxOutputTokens());
-        if (req.getReasoningEffort() != null && !"none".equalsIgnoreCase(req.getReasoningEffort())) {
-            responsesPayload.put("reasoning", Map.of("effort", req.getReasoningEffort()));
-        }
+        applyEffort(responsesPayload, req, false);
 
         try {
             HttpResponse<String> resp = postJson(
@@ -129,6 +132,7 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
         payload.put("input", req.getUserInput());
         payload.put("max_output_tokens", req.getMaxOutputTokens());
         payload.put("stream", true);
+        applyEffort(payload, req, false);
 
         try {
             HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(normalizedBase + "/responses"))
@@ -200,7 +204,7 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
     private ModelJsonCompletionResult callChatCompletionsFallback(String normalizedBase,
                                                                   ModelCompletionRequest req,
                                                                   Duration timeout) throws Exception {
-        Map<String, Object> chatPayload = Map.of(
+        Map<String, Object> chatPayload = new LinkedHashMap<>(Map.of(
                 "model", req.getModel(),
                 "messages", List.of(
                         Map.of("role", "system", "content", req.getSystemInstructions()),
@@ -208,7 +212,8 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
                 ),
                 "max_tokens", req.getMaxOutputTokens(),
                 "response_format", Map.of("type", "json_object")
-        );
+        ));
+        applyEffort(chatPayload, req, true);
         HttpResponse<String> resp = postJson(
                 normalizedBase + "/chat/completions", req.getPlainApiKey(), jsonComponent.toJson(chatPayload), timeout
         );
@@ -294,6 +299,14 @@ public class OpenAiResponsesProviderClientImpl implements AiModelProviderClient 
             }
         }
         return trimmed;
+    }
+
+    /** 两种协议共用强度选择，默认档不下发参数以兼容不支持推理的模型。 */
+    private void applyEffort(Map<String, Object> payload, ModelCompletionRequest request, boolean chat) {
+        String code = request.getReasoningEffort();
+        if (code == null || code.isBlank() || ReasoningEffortEnum.DEFAULT.getCode().equals(code)) return;
+        if (chat) payload.put("reasoning_effort", code);
+        else payload.put("reasoning", Map.of("effort", code));
     }
 
     private String normalizeBaseUrl(String baseUrl) {

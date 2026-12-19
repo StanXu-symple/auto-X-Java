@@ -430,9 +430,10 @@ export interface XSourceTestResult {
 }
 
 export type AiProvider = 'openai_responses' | 'codex_bridge'
-export type AiReasoningEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+export type AiReasoningEffort = 'default' | 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
 export interface AiDataSourceStatus {
+  reasoning_effort: AiReasoningEffort
   configured: boolean
   name: string | null
   protocol: 'openai_responses'
@@ -449,6 +450,7 @@ export interface AiDataSourceStatus {
 }
 
 export interface AiDataSourceSavePayload {
+  reasoning_effort?: AiReasoningEffort
   name: string
   protocol: 'openai_responses'
   base_url: string

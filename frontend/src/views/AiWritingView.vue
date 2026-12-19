@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reasoningOptions } from '@/constants/ai'
 import { usePagedTable } from '@/composables/usePagedTable'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -352,12 +353,7 @@ onMounted(async () => {
             ><a-form-item label="推理强度"
               ><a-select
                 v-model:value="settingsForm.reasoning_effort"
-                :options="
-                  ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].map((value) => ({
-                    label: value,
-                    value,
-                  }))
-                "
+                :options="reasoningOptions"
                 style="width: 220px" /></a-form-item
             ><a-form-item label="运行参数"
               ><a-space
