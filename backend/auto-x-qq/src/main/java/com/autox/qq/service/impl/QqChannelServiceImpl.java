@@ -573,7 +573,7 @@ public class QqChannelServiceImpl implements QqChannelService {
             delivery.setArticlePublishAttemptId(publishAttemptId);
             delivery.setSequence(seq++);
             delivery.setKind(QqDeliveryKindEnum.ARTICLE.getCode());
-            delivery.setIdempotencyKey("article:" + publishAttemptId + ":" + groupOpenid);
+            delivery.setIdempotencyKey("article:" + publishAttemptId + ":" + groupOpenid.trim());
             delivery.setBotName(bot.getName());
             delivery.setBotAppId(bot.getAppId());
             delivery.setBotVersion(bot.getVersion());
@@ -986,6 +986,8 @@ public class QqChannelServiceImpl implements QqChannelService {
     }
 
     private void deliverSingleMessage(QqDeliveryEntity delivery) {
+        String token = delivery.getClaimToken();
+        if (!deliveryMapper.ownsDelivery(delivery.getId(), token)) return;
         Instant now = Instant.now();
         try {
             QqBotAccountEntity bot = botMapper.selectByAppId(delivery.getBotAppId());
@@ -1000,17 +1002,12 @@ public class QqChannelServiceImpl implements QqChannelService {
             delivery.setStatus(QqDeliveryStatusEnum.SENT.getCode());
             delivery.setProviderMessageId(providerMsgId);
             delivery.setLastError(null);
-            delivery.setClaimToken(null);
-            delivery.setLeaseExpiresAt(null);
             delivery.setCompletedAt(Instant.now());
             delivery.setUpdatedAt(Instant.now());
-            deliveryMapper.updateById(delivery);
         } catch (Exception ex) {
             int attempts = delivery.getAttempts() == null ? 1 : delivery.getAttempts();
             int maxAttempts = delivery.getMaxAttempts() == null ? QqConstants.DEFAULT_DELIVERY_MAX_ATTEMPTS : delivery.getMaxAttempts();
             delivery.setLastError(ex.getMessage());
-            delivery.setClaimToken(null);
-            delivery.setLeaseExpiresAt(null);
             if (attempts >= maxAttempts) {
                 delivery.setStatus(QqDeliveryStatusEnum.FAILED.getCode());
                 delivery.setCompletedAt(now);
@@ -1019,8 +1016,9 @@ public class QqChannelServiceImpl implements QqChannelService {
                 delivery.setNextAttemptAt(now.plusSeconds(15L * (1L << Math.min(attempts, 5))));
             }
             delivery.setUpdatedAt(now);
-            deliveryMapper.updateById(delivery);
         }
+        // 数据库回写异常不是平台发送失败，不能在异常分支中将成功投递改为重试。
+        deliveryMapper.finishDelivery(delivery, token);
     }
 
     private List<Long> enqueueScheduledTaskDeliveries(QqScheduledTaskEntity task,

@@ -39,6 +39,18 @@
         RETURNING *
     </select>
 
+    <select id="ownsDelivery" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM qq_deliveries WHERE id = #{id} AND status = 'sending'
+                       AND claim_token = #{token} AND lease_expires_at > NOW())
+    </select>
+
+    <update id="finishDelivery">
+        UPDATE qq_deliveries SET status = #{row.status}, provider_message_id = #{row.providerMessageId},
+            last_error = #{row.lastError}, completed_at = #{row.completedAt}, updated_at = #{row.updatedAt},
+            next_attempt_at = #{row.nextAttemptAt}, claim_token = NULL, lease_expires_at = NULL
+        WHERE id = #{row.id} AND status = 'sending' AND claim_token = #{token}
+    </update>
+
     <delete id="deleteByTaskId">
         DELETE FROM qq_deliveries WHERE task_id = #{taskId}
     </delete>

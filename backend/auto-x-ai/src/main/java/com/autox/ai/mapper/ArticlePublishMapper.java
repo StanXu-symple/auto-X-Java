@@ -27,6 +27,9 @@ public interface ArticlePublishMapper extends BaseMapper<AiPublishDispatchEntity
 
     long countAttemptsByArticle(@Param("articleId") Long articleId);
 
+    /** 仅允许到期且尚未入队的分发在投递事务内取得一次入队权。 */
+    int markQqEnqueued(@Param("id") Long id, @Param("attemptId") String attemptId, @Param("now") Instant now);
+
     int insertDispatchIdempotent(AiPublishDispatchEntity entity);
 
     List<AiPublishDispatchEntity> selectDispatchesByJobIds(@Param("jobIds") List<Long> jobIds);

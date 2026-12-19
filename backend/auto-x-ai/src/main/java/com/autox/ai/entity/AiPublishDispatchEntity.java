@@ -1,5 +1,7 @@
 package com.autox.ai.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -33,6 +35,8 @@ public class AiPublishDispatchEntity {
 
     private Instant nextAttemptAt;
 
+    /** 创建时由映射语句写入的不可变快照，状态回写不得将其作为字符串更新。 */
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     private String payloadSnapshot;
 
     private String articlePublishAttemptId;

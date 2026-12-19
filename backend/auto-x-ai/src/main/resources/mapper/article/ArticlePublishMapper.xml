@@ -81,6 +81,14 @@
         SELECT * FROM ai_publish_dispatches WHERE xhs_job_id = #{xhsJobId} LIMIT 1
     </select>
 
+    <update id="markQqEnqueued">
+        UPDATE ai_publish_dispatches
+        SET status = 'published', article_publish_attempt_id = #{attemptId}, last_error = NULL,
+            started_at = #{now}, completed_at = #{now}, updated_at = #{now}
+        WHERE id = #{id} AND channel = 'qq' AND status IN ('pending', 'retry_wait')
+          AND next_attempt_at &lt;= #{now} AND article_publish_attempt_id IS NULL
+    </update>
+
     <select id="selectDueDispatches" resultType="com.autox.ai.entity.AiPublishDispatchEntity">
         SELECT *
         FROM ai_publish_dispatches

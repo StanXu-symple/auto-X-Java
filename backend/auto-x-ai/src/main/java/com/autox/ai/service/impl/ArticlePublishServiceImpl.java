@@ -43,6 +43,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
+import java.nio.charset.StandardCharsets;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Files;
@@ -81,6 +83,7 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
     private final CredentialCipherComponent cipherComponent;
     private final AutoXSecurityProperties securityProperties;
     private final JsonComponent jsonComponent;
+    private final TransactionOperations transactions;
 
     public ArticlePublishServiceImpl(AiDraftArticleMapper draftMapper,
                                      ArticlePublishMapper publishMapper,
@@ -91,7 +94,8 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
                                      XhsWorkerFeignClient xhsWorkerFeignClient,
                                      CredentialCipherComponent cipherComponent,
                                      AutoXSecurityProperties securityProperties,
-                                     JsonComponent jsonComponent) {
+                                     JsonComponent jsonComponent,
+                                     TransactionOperations transactions) {
         this.draftMapper = draftMapper;
         this.publishMapper = publishMapper;
         this.xhsFacadeMapper = xhsFacadeMapper;
@@ -102,6 +106,7 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
         this.cipherComponent = cipherComponent;
         this.securityProperties = securityProperties;
         this.jsonComponent = jsonComponent;
+        this.transactions = transactions;
     }
 
     @Override
@@ -360,6 +365,9 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
         if (disp == null) {
             throw new BusinessException(ErrorCodeEnum.NOT_FOUND, "自动发布分发记录不存在");
         }
+        if (PublishChannelEnum.QQ.getCode().equals(disp.getChannel()) && disp.getArticlePublishAttemptId() != null) {
+            throw new BusinessException(ErrorCodeEnum.CONFLICT, "该分发已进入 QQ 队列，请在投递记录中核对结果");
+        }
         if (DispatchStatusEnum.UNCERTAIN.getCode().equals(disp.getStatus())) {
             throw new BusinessException(ErrorCodeEnum.CONFLICT, "结果待核对状态禁止直接重发，请先核对小红书实际发布情况");
         }
@@ -578,16 +586,16 @@ public class ArticlePublishServiceImpl implements ArticlePublishService {
             List<String> groups = snap.get("qq_group_openids") instanceof List<?> list
                     ? list.stream().map(String::valueOf).toList()
                     : Collections.emptyList();
-            String attemptId = UUID.randomUUID().toString();
-            qqChannelService.enqueueArticlePublishDeliveries(
-                    draft.getId(), attemptId, botId, groups, draft.getTitle(), draft.getContent()
-            );
-            disp.setStatus(DispatchStatusEnum.PUBLISHED.getCode());
-            disp.setArticlePublishAttemptId(attemptId);
-            disp.setStartedAt(now);
-            disp.setCompletedAt(now);
-            disp.setUpdatedAt(now);
-            publishMapper.updateById(disp);
+            // 同一分发始终使用相同的发布标识，复用投递表按发布标识和群建立的唯一约束。
+            String attemptId = UUID.nameUUIDFromBytes((AiConstants.QQ_DISPATCH_PREFIX + disp.getId())
+                    .getBytes(StandardCharsets.UTF_8)).toString();
+            // 条件更新先锁定分发行。入队失败则一并回滚，提交之前消费者看不到投递记录。
+            transactions.executeWithoutResult(tx -> {
+                if (publishMapper.markQqEnqueued(disp.getId(), attemptId, now) == 0) return;
+                qqChannelService.enqueueArticlePublishDeliveries(
+                        draft.getId(), attemptId, botId, groups, draft.getTitle(), draft.getContent()
+                );
+            });
             return;
         }
 

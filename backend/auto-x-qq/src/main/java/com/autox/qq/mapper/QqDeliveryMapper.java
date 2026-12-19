@@ -28,6 +28,12 @@ public interface QqDeliveryMapper extends BaseMapper<QqDeliveryEntity> {
                                               @Param("claimedBy") String claimedBy,
                                               @Param("limit") int limit);
 
+    /** 发送前确认记录仍归当前消费者且租约有效。 */
+    boolean ownsDelivery(@Param("id") Long id, @Param("token") String token);
+
+    /** 只回写本次抢占的结果，禁止覆盖已止发或重新分配的记录。 */
+    int finishDelivery(@Param("row") QqDeliveryEntity row, @Param("token") String token);
+
     int deleteByTaskId(@Param("taskId") Integer taskId);
 
     int deleteAllDeliveries();

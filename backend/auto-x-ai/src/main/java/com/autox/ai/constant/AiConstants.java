@@ -5,6 +5,7 @@ package com.autox.ai.constant;
  */
 public final class AiConstants {
 
+    public static final String QQ_DISPATCH_PREFIX = "ai:qq:dispatch:";
     public static final int MODEL_LIST_TIMEOUT_SECONDS = 15;
     public static final String DEFAULT_API_PATH = "/v1";
     public static final String TRAILING_SLASHES = "/+$";
