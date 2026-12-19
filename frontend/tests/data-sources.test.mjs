@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { after, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { compileScript, parse } from '@vue/compiler-sfc'
+import { Form } from 'ant-design-vue'
+import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 import { createRenderer, h, nextTick, ref } from 'vue'
 import ts from 'typescript'
 
@@ -49,7 +50,9 @@ const renderer = createRenderer({
   remove() {},
   setText() {},
   setElementText() {},
-  patchProp() {},
+  patchProp(el, key, _prev, value) {
+    el[key] = value
+  },
   parentNode: () => null,
   nextSibling: () => null,
 })
@@ -158,14 +161,24 @@ test('authentication still protects merged and legacy data source routes', async
 test('AI 数据源可先获取模型再保存，切换地址后不复用旧密钥', async (t) => {
   const path = `${directory}/AiDataSourceView.mjs`
   const view = readFileSync(new URL('../src/views/AiDataSourceView.vue', import.meta.url), 'utf8')
-  const script = compile(compileScript(parse(view).descriptor, { id: 'ai-source' }).content)
+  const { descriptor } = parse(view)
+  const compiled = compileScript(descriptor, { id: 'ai-source' })
+  const script = compile(compiled.content)
+  // 保留真实表单的提交与校验逻辑，其余控件无需浏览器环境。
+  const template = compileTemplate({
+    source: descriptor.template.content,
+    filename: 'AiDataSourceView.vue',
+    id: 'ai-source',
+    compilerOptions: { bindingMetadata: compiled.bindings },
+  })
+  writeFileSync(`${directory}/source-template.mjs`, template.code)
   writeFileSync(
     path,
     script.replace(/^import .+ from ['"](?!vue['"]).+['"];?$/gm, '') +
       `\nconst aiDataSourceApi = globalThis.mockAiSource
        const message = { success() {}, warning() {}, error(e) { throw Error(e) } }
        const getErrorMessage = e => e.message
-       const CloudDownloadOutlined = null, ReloadOutlined = null, reasoningOptions = []`,
+       const CloudDownloadOutlined = () => null, ReloadOutlined = () => null, reasoningOptions = []`,
   )
   const requests = []
   let saved
@@ -182,9 +195,24 @@ test('AI 数据源可先获取模型再保存，切换地址后不复用旧密�
   }
   t.after(() => delete globalThis.mockAiSource)
   const { default: View } = await import(pathToFileURL(path).href)
-  View.render = () => null
+  View.render = (await import(pathToFileURL(`${directory}/source-template.mjs`).href)).render
   const instance = ref()
   const app = renderer.createApp({ render: () => h(View, { ref: instance }) })
+  app.component('a-form', Form)
+  for (const tag of [
+    'card',
+    'button',
+    'input',
+    'input-password',
+    'space',
+    'form-item',
+    'tag',
+    'auto-complete',
+    'select',
+    'alert',
+  ]) {
+    app.component(`a-${tag}`, () => null)
+  }
   app.mount({})
   t.after(() => app.unmount())
   await nextTick()
@@ -197,7 +225,10 @@ test('AI 数据源可先获取模型再保存，切换地址后不复用旧密�
   assert.equal(saved, undefined)
   assert.equal(state.form.model, 'example')
   state.form.reasoning_effort = 'high'
-  await state.saveSource()
+  await nextTick()
+  const form = instance.value.$.subTree.children.find((node) => node.type === Form)
+  form.el.onSubmit({ preventDefault() {}, stopPropagation() {} })
+  await new Promise((resolve) => setImmediate(resolve))
   assert.equal(saved.reasoning_effort, 'high')
   assert.equal(state.form.api_key, '')
   await state.fetchModels()

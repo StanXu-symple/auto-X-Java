@@ -131,7 +131,7 @@ onMounted(loadSource)
         ><ReloadOutlined /> 刷新配置</a-button
       >
     </div>
-    <a-form layout="vertical" :disabled="!!busy" @finish="saveSource">
+    <a-form :model="form" layout="vertical" :disabled="!!busy" @finish="saveSource">
       <div class="source-grid">
         <a-card title="连接设置" :bordered="false">
           <a-form-item label="名称"><a-input v-model:value="form.name" /></a-form-item>
