@@ -70,6 +70,8 @@ const labels: Record<string, string> = {
   unknown: '未知',
   online: '在线',
   offline: '离线',
+  disabled: '已停用',
+  unverified: '未校验',
   connecting: '连接中',
   degraded: '降级',
   partial: '部分成功',

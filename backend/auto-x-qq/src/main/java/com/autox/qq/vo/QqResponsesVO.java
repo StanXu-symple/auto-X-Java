@@ -42,6 +42,10 @@ public final class QqResponsesVO {
         private String name;
         private String appId;
         private String secretHint;
+        /** 网关在线状态，不代表凭据校验结果。 */
+        private String onlineStatus;
+        /** 最近一次连接失败的脱敏原因。 */
+        private String gatewayError;
         private Boolean isEnabled;
         private String verificationStatus;
         private Integer version;

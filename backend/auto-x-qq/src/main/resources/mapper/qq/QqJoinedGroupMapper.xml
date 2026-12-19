@@ -6,23 +6,26 @@
     <insert id="upsertJoinedGroup">
         INSERT INTO qq_joined_groups (
             bot_id, app_id, group_openid, group_name, is_joined, last_event_at, created_at, updated_at
-        ) VALUES (
-            #{botId}, #{appId}, #{groupOpenid}, #{groupName}, #{isJoined}, #{lastEventAt}, #{createdAt}, #{updatedAt}
         )
+        SELECT id, app_id, #{groupOpenid}, #{groupName}, #{isJoined}, #{lastEventAt}, #{createdAt}, #{updatedAt}
+        FROM qq_bot_accounts
+        WHERE id = #{botId} AND app_id = #{appId} AND is_enabled = TRUE
         ON CONFLICT (bot_id, app_id, group_openid) DO UPDATE
-        SET is_joined = CASE
-                WHEN EXCLUDED.last_event_at &gt;= qq_joined_groups.last_event_at THEN EXCLUDED.is_joined
-                ELSE qq_joined_groups.is_joined
-            END,
+        SET is_joined = EXCLUDED.is_joined,
             group_name = COALESCE(EXCLUDED.group_name, qq_joined_groups.group_name),
             last_event_at = GREATEST(qq_joined_groups.last_event_at, EXCLUDED.last_event_at),
             updated_at = EXCLUDED.updated_at
+        <!-- 双通道重放时仅接收较新事件，同一时间优先保留退群结果。 -->
+        WHERE EXCLUDED.last_event_at &gt; qq_joined_groups.last_event_at
+           OR (EXCLUDED.last_event_at = qq_joined_groups.last_event_at
+               AND NOT EXCLUDED.is_joined AND qq_joined_groups.is_joined)
     </insert>
 
     <select id="selectActiveByBotId" resultType="com.autox.qq.entity.QqJoinedGroupEntity">
         SELECT *
         FROM qq_joined_groups
         WHERE bot_id = #{botId}
+          AND app_id = (SELECT app_id FROM qq_bot_accounts WHERE id = #{botId})
           AND is_joined = TRUE
         ORDER BY last_event_at DESC
     </select>

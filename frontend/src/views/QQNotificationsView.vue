@@ -3,6 +3,7 @@ import { usePagedTable } from '@/composables/usePagedTable'
 import QQMessageTemplates from '@/components/QQMessageTemplates.vue'
 import QQMessageTemplatePicker from '@/components/QQMessageTemplatePicker.vue'
 import QQPlaceholderSettings from '@/components/QQPlaceholderSettings.vue'
+import { useIntervalFn } from '@vueuse/core'
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   DeleteOutlined,
@@ -404,6 +405,30 @@ async function retry(delivery: QQDelivery) {
     message.error(getErrorMessage(e, '重试失败'))
   }
 }
+// 只刷新当前页的网关状态，避免后台轮询覆盖翻页、编辑或手动刷新的结果。
+const gatewayRefreshMs = 10_000
+let pollingGateway = false
+useIntervalFn(async () => {
+  if (document.hidden || tab.value !== 'bots' || botsLoading.value || pollingGateway) return
+  const current = bots.value
+  if (!current.some((bot) => bot.is_enabled)) return
+  pollingGateway = true
+  try {
+    const { current: page, pageSize } = botPagination.value
+    const { items } = await qqApi.botPage({ page, page_size: pageSize })
+    if (bots.value !== current || botsLoading.value) return
+    const updated = new Map(items.map((bot) => [bot.id, bot]))
+    bots.value = current.map((bot) => {
+      const next = updated.get(bot.id)
+      if (!next || next.version !== bot.version || next.is_enabled !== bot.is_enabled) return bot
+      return { ...bot, online_status: next.online_status, gateway_error: next.gateway_error }
+    })
+  } catch {
+    // 短暂网络故障不改变网关状态，下个周期再试。
+  } finally {
+    pollingGateway = false
+  }
+}, gatewayRefreshMs)
 onMounted(loadAll)
 </script>
 
@@ -461,7 +486,9 @@ onMounted(loadAll)
               title="App ID"
               data-index="app_id" /><a-table-column title="在线状态"
               ><template #default="{ record }"
-                ><StatusPill :value="record.online_status" /></template></a-table-column
+                ><a-tooltip :title="record.gateway_error || 'QQ WebSocket 网关连接状态'">
+                  <span><StatusPill :value="record.online_status" /></span>
+                </a-tooltip></template></a-table-column
             ><a-table-column title="校验"
               ><template #default="{ record }"
                 ><StatusPill :value="record.verification_status" /></template></a-table-column

@@ -5,12 +5,14 @@ import com.autox.common.constant.HeaderConstants;
 import com.autox.common.enums.ErrorCodeEnum;
 import com.autox.common.exception.BusinessException;
 import com.autox.qq.constant.QqConstants;
+import com.autox.qq.constant.QqGatewayConstants;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
 import org.bouncycastle.crypto.signers.Ed25519Signer;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -46,6 +48,25 @@ public class TencentQqOpenApiClientImpl implements QqOpenApiClient {
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(15))
                 .build();
+    }
+
+    @Override
+    public URI gatewayUrl(String appId, String token) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(QqGatewayConstants.URL))
+                .header(HeaderConstants.AUTHORIZATION, QqConstants.QQ_BOT_AUTH_PREFIX + token)
+                .header(QqGatewayConstants.APP_HEADER, appId)
+                .timeout(QqGatewayConstants.TIMEOUT).GET().build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IOException("网关查询失败，HTTP " + response.statusCode());
+        }
+        JsonNode data = jsonComponent.fromJson(response.body(), JsonNode.class);
+        if (data.path("shards").asInt(1) != 1) throw new IOException("暂不支持多分片网关");
+        URI url = URI.create(data.path("url").asText(""));
+        if (!"wss".equalsIgnoreCase(url.getScheme()) || url.getHost() == null) {
+            throw new IOException("平台未返回安全网关地址");
+        }
+        return url;
     }
 
     @Override
@@ -99,7 +120,7 @@ public class TencentQqOpenApiClientImpl implements QqOpenApiClient {
             ));
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .header(HeaderConstants.AUTHORIZATION, QqConstants.QQ_BOT_AUTH_PREFIX + accessToken)
-                    .header("X-Union-Appid", appId.trim())
+                    .header(QqGatewayConstants.APP_HEADER, appId.trim())
                     .header("Content-Type", "application/json")
                     .timeout(Duration.ofSeconds(25))
                     .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))

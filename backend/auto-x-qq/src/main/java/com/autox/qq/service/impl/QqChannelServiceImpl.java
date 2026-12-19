@@ -17,6 +17,8 @@ import com.autox.poller.mapper.AppSettingMapper;
 import com.autox.poller.service.MonitoredUserService;
 import com.autox.poller.service.TweetService;
 import com.autox.qq.components.QqOpenApiClient;
+import com.autox.qq.components.QqGroupEvents;
+import com.autox.qq.components.QqGateway;
 import com.autox.qq.components.QqScheduleCalculatorComponent;
 import com.autox.qq.components.QqTemplateRendererComponent;
 import com.autox.qq.constant.QqConstants;
@@ -82,6 +84,8 @@ public class QqChannelServiceImpl implements QqChannelService {
     private final TweetService tweetService;
     private final CredentialCipherComponent cipherComponent;
     private final JsonComponent jsonComponent;
+    private final QqGateway gateway;
+    private final QqGroupEvents groupEvents;
     private final QqOpenApiClient qqOpenApiClient;
     private final QqTemplateRendererComponent templateRenderer;
     private final QqScheduleCalculatorComponent scheduleCalculator;
@@ -98,9 +102,12 @@ public class QqChannelServiceImpl implements QqChannelService {
                                 TweetService tweetService,
                                 CredentialCipherComponent cipherComponent,
                                 JsonComponent jsonComponent,
+                                QqGateway gateway, QqGroupEvents groupEvents,
                                 QqOpenApiClient qqOpenApiClient,
                                 QqTemplateRendererComponent templateRenderer,
                                 QqScheduleCalculatorComponent scheduleCalculator) {
+        this.gateway = gateway;
+        this.groupEvents = groupEvents;
         this.botMapper = botMapper;
         this.joinedGroupMapper = joinedGroupMapper;
         this.targetMapper = targetMapper;
@@ -973,25 +980,7 @@ public class QqChannelServiceImpl implements QqChannelService {
         }
 
         if (op == QqConstants.WEBHOOK_OP_DISPATCH) {
-            String eventType = root.path("t").asText("");
-            String groupOpenid = dataNode.path("group_openid").asText("");
-            if (!groupOpenid.isBlank()) {
-                Instant eventTime = Instant.now();
-                boolean joined = !QqConstants.EVENT_GROUP_DEL_ROBOT.equalsIgnoreCase(eventType);
-                if (QqConstants.EVENT_GROUP_ADD_ROBOT.equalsIgnoreCase(eventType)
-                        || QqConstants.EVENT_GROUP_DEL_ROBOT.equalsIgnoreCase(eventType)
-                        || QqConstants.EVENT_GROUP_AT_MESSAGE.equalsIgnoreCase(eventType)) {
-                    QqJoinedGroupEntity groupRecord = new QqJoinedGroupEntity();
-                    groupRecord.setBotId(matchedBot.getId());
-                    groupRecord.setAppId(matchedBot.getAppId());
-                    groupRecord.setGroupOpenid(groupOpenid);
-                    groupRecord.setIsJoined(joined);
-                    groupRecord.setLastEventAt(eventTime);
-                    groupRecord.setCreatedAt(eventTime);
-                    groupRecord.setUpdatedAt(eventTime);
-                    joinedGroupMapper.upsertJoinedGroup(groupRecord);
-                }
-            }
+            groupEvents.accept(matchedBot, root);
         }
         return Map.of("status", "ok");
     }
@@ -1170,7 +1159,10 @@ public class QqChannelServiceImpl implements QqChannelService {
     }
 
     private QqResponsesVO.BotAccountVO toBotVO(QqBotAccountEntity e) {
+        QqGateway.State state = gateway.state(e);
         return QqResponsesVO.BotAccountVO.builder()
+                .onlineStatus(state.status().getCode())
+                .gatewayError(state.error())
                 .id(e.getId())
                 .name(e.getName())
                 .appId(e.getAppId())

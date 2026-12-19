@@ -251,6 +251,7 @@ export interface QQBotAccount {
   version: number
   target_count: number
   online_status: QQOnlineStatus | string
+  gateway_error?: string | null
   created_at: string
   updated_at: string
 }
