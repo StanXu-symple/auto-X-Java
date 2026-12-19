@@ -45,6 +45,8 @@ auto-X-Java/
 
 需要 **Docker 24+** 与 **Docker Compose v2.24+**。
 
+登录管理台后，在 **配置 → 注册中心**（`/registry`）可只读查看主服务当前 `NACOS_NAMESPACE`、`NACOS_GROUP` 下的服务和实例。页面复用服务发现连接，不需要开放 Nacos 控制台端口。健康状态来自 Nacos，不代表主服务到该地址的网络一定可达。
+
 ### 1. 单机全栈部署（内置 PostgreSQL 17 + Nacos 3.0.3）
 
 ```bash

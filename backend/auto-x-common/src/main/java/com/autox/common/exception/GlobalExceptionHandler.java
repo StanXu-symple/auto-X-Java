@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -55,6 +56,13 @@ public class GlobalExceptionHandler {
                 : ErrorCodeEnum.BAD_REQUEST.getDefaultMessage();
         ApiErrorVO body = ApiErrorVO.of(ErrorCodeEnum.BAD_REQUEST.getCode(), message, null);
         return ResponseEntity.status(ErrorCodeEnum.BAD_REQUEST.getHttpStatus()).body(body);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorVO> handleUnsupportedMethod(HttpRequestMethodNotSupportedException ex) {
+        ErrorCodeEnum code = ErrorCodeEnum.METHOD_NOT_ALLOWED;
+        return ResponseEntity.status(code.getHttpStatus()).headers(ex.getHeaders())
+                .body(ApiErrorVO.of(code.getCode(), code.getDefaultMessage(), null));
     }
 
     @ExceptionHandler(Exception.class)

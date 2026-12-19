@@ -38,6 +38,7 @@ import type {
   AuthUser,
   ChangePasswordPayload,
   CreateMonitoredUserPayload,
+  RegistrySnapshot,
   DashboardSummary,
   EntityId,
   GenerateTweetPayload,
@@ -113,6 +114,12 @@ export const authApi = {
   },
   async logout() {
     return dataOf(await http.post<Wrapped<{ message: string }>>('/auth/logout'))
+  },
+}
+
+export const registryApi = {
+  async services(page: number) {
+    return dataOf(await http.get<Wrapped<RegistrySnapshot>>('/registry/services', { params: { page } }))
   },
 }
 

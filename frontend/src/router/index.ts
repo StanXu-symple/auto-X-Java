@@ -87,6 +87,12 @@ const router = createRouter({
           meta: { title: '轮询记录', description: '追踪每次采集任务的执行结果' },
         },
         {
+          path: 'registry',
+          name: 'registry',
+          component: () => import('@/views/RegistryView.vue'),
+          meta: { title: '注册中心', description: '只读查看 Nacos 服务与实例健康状态' },
+        },
+        {
           path: 'settings',
           name: 'settings',
           component: () => import('@/views/SettingsView.vue'),

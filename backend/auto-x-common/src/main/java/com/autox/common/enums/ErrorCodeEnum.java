@@ -13,6 +13,7 @@ public enum ErrorCodeEnum {
     UNAUTHORIZED(401, "unauthorized", "登录凭证无效或已过期，请重新登录"),
     FORBIDDEN(403, "forbidden", "当前操作权限不足"),
     NOT_FOUND(404, "not_found", "请求的资源不存在"),
+    METHOD_NOT_ALLOWED(405, "method_not_allowed", "该接口不支持此请求方法"),
     CONFLICT(409, "conflict", "资源状态冲突，请刷新后重试"),
     QQ_PLACEHOLDER_IN_USE(409, "qq_placeholder_in_use", "该占位符正在被群推送目标使用，无法删除"),
     UNPROCESSABLE_ENTITY(422, "validation_error", "输入内容校验未通过"),

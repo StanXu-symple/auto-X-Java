@@ -977,3 +977,24 @@ export interface QQMessageTemplate extends QQMessageTemplatePayload {
   created_at: string
   updated_at: string
 }
+
+export interface RegistryInstance {
+  ip: string
+  port: number
+  cluster: string
+  healthy: boolean
+  enabled: boolean
+  ephemeral: boolean
+  weight: number
+}
+
+export interface RegistrySnapshot {
+  namespace: string
+  group: string
+  queried_at: string
+  worker_name: string
+  page: number
+  page_size: number
+  total: number
+  services: { name: string; query_failed: boolean; instances: RegistryInstance[] }[]
+}

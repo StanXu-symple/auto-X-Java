@@ -12,6 +12,7 @@ import {
   BookOutlined,
   BellOutlined,
   ScheduleOutlined,
+  ClusterOutlined,
   SettingOutlined,
 } from '@ant-design/icons-vue'
 defineEmits<{ navigate: [] }>()
@@ -43,6 +44,7 @@ const groups = [
     label: '配置',
     items: [
       { path: '/data-sources', label: '数据源', icon: DatabaseOutlined },
+      { path: '/registry', label: '注册中心', icon: ClusterOutlined },
       { path: '/settings', label: '系统设置', icon: SettingOutlined },
     ],
   },
