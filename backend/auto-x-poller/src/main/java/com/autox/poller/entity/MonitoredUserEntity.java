@@ -1,5 +1,7 @@
 package com.autox.poller.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -39,12 +41,16 @@ public class MonitoredUserEntity {
 
     private String lastTweetId;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String paginationToken;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String paginationSinceId;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String paginationNewestId;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String manualPollToken;
 
     private Long pollGeneration;
@@ -53,6 +59,7 @@ public class MonitoredUserEntity {
 
     private Instant nextPollAt;
 
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String lastError;
 
     private Integer consecutiveFailures;

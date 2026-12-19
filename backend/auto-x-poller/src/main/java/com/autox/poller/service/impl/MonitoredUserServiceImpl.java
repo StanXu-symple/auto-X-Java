@@ -7,6 +7,8 @@ import com.autox.common.exception.BusinessException;
 import com.autox.common.vo.PaginatedVO;
 import com.autox.poller.components.XDataSourceClient;
 import com.autox.poller.constant.PollingConstants;
+import com.autox.poller.constant.TwscrapeConstants;
+import com.autox.poller.exception.XQueryException;
 import com.autox.poller.dto.MonitoredUserCreateDTO;
 import com.autox.poller.dto.MonitoredUserUpdateDTO;
 import com.autox.poller.entity.MonitoredUserEntity;
@@ -308,7 +310,8 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
             String credential = ctx.decryptedCredential();
 
             // 首次轮询先根据用户名解析 X 平台数字 UserId 与头像昵称
-            if (account.getXUserId() == null || account.getXUserId().isBlank()) {
+            if (account.getXUserId() == null || account.getXUserId().isBlank()
+                    || account.getXUserId().startsWith(TwscrapeConstants.LEGACY_PREFIX)) {
                 XDataSourceClient.ResolvedXUser resolved = client.resolveUserByUsername(credential, account.getUsername());
                 account.setXUserId(resolved.getXUserId());
                 if (resolved.getDisplayName() != null && !resolved.getDisplayName().isBlank()) {
@@ -442,6 +445,14 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
 
             dispatchDownstreamHandlers(newlyIngestedEvents);
         } catch (Exception ex) {
+            if (ex instanceof XQueryException query) {
+                if (query.getErrorCode() == ErrorCodeEnum.RATE_LIMITED) {
+                    finishRateLimited(account, expectedGeneration, logRecord, startedAt, fetchedCount, insertedCount, query.getResetAt());
+                    dispatchDownstreamHandlers(newlyIngestedEvents);
+                    return;
+                }
+                logRecord.setHttpStatus(query.getHttpStatus());
+            }
             log.warn("账号 @{} 轮询执行失败: {}", account.getUsername(), ex.getMessage());
             Instant finishedAt = Instant.now();
             MonitoredUserEntity latestInDb = monitoredUserMapper.selectById(account.getId());

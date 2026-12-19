@@ -142,3 +142,9 @@ npm install
 npm test
 npm run dev
 ```
+
+### twscrape 轮询排查
+
+凭据测试查询公开账号 `@X`，仅表示用户查询可用。实际轮询首次解析目标账号的数字 ID，再按是否包含回复选择时间线接口。部署后可手动轮询一个近期发过帖的账号，在 `/polling-logs` 核对拉取数量及 HTTP 状态。
+
+若日志出现 HTTP 404，请先核对对应的网页端查询标识，不要直接判定 Cookie 失效。可在主服务配置中覆盖 `auto-x.twscrape.user-query-id`（`UserByScreenName`）、`auto-x.twscrape.tweets-query-id`（`UserTweets`）或 `auto-x.twscrape.replies-query-id`（`UserTweetsAndReplies`）。值只填标识，不含路径。401/403 表示访问被拒，429 表示限流。
