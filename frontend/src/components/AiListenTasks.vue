@@ -48,6 +48,8 @@ const qqBots = ref<QQBotAccount[]>([])
 const qqGroups = ref<QQJoinedGroup[]>([])
 const qqLoadedBotId = ref<EntityId | null>(null)
 const qqLoading = ref(false)
+const qqLoadError = ref('')
+const QQ_RETRY_DELAY_MS = 500
 let qqOptionsRequest = 0
 const filters = reactive({
   search: '',
@@ -297,48 +299,42 @@ async function refreshTasks() {
 }
 defineExpose({ refresh: refreshTasks })
 
-async function loadQqOptions(botId: EntityId | null) {
-  const request = ++qqOptionsRequest
-  qqLoading.value = true
-  qqBots.value = []
-  qqGroups.value = []
-  qqLoadedBotId.value = null
+// 仅对未收到响应的只读请求重试一次，切换机器人后不再重发旧请求。
+async function readQqOptions<T>(request: number, read: () => Promise<T>): Promise<T> {
   try {
-    const bots = await qqApi.bots()
-    if (request !== qqOptionsRequest) return
-    qqBots.value = bots
-    if (botId != null) {
-      const groups = await qqApi.joinedGroups(botId)
-      if (request !== qqOptionsRequest) return
-      qqGroups.value = groups
-      qqLoadedBotId.value = botId
-    }
+    return await read()
   } catch (error) {
-    if (request === qqOptionsRequest)
-      message.error(getErrorMessage(error, '无法加载 QQ 机器人或已加入的群'))
-  } finally {
-    if (request === qqOptionsRequest) qqLoading.value = false
+    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ERR_NETWORK') throw error
+    await new Promise((resolve) => setTimeout(resolve, QQ_RETRY_DELAY_MS))
+    if (request !== qqOptionsRequest) throw error
+    return read()
   }
 }
 
-async function loadQqGroups(botId: EntityId | null) {
+async function loadQqOptions(botId: EntityId | null, reloadBots = true) {
   const request = ++qqOptionsRequest
+  qqLoadError.value = ''
+  qqLoading.value = true
+  if (reloadBots) qqBots.value = []
   qqGroups.value = []
   qqLoadedBotId.value = null
-  if (botId == null) {
-    qqLoading.value = false
-    return
-  }
-  qqLoading.value = true
+  let target = 'QQ 机器人列表'
   try {
-    const groups = await qqApi.joinedGroups(botId)
-    if (request === qqOptionsRequest) {
-      qqGroups.value = groups
-      qqLoadedBotId.value = botId
+    if (reloadBots) {
+      const bots = await readQqOptions(request, () => qqApi.bots())
+      if (request !== qqOptionsRequest) return
+      qqBots.value = bots
     }
+    if (botId == null) return
+    target = '机器人已加入的 QQ 群'
+    const groups = await readQqOptions(request, () => qqApi.joinedGroups(botId))
+    if (request !== qqOptionsRequest) return
+    qqGroups.value = groups
+    qqLoadedBotId.value = botId
   } catch (error) {
-    if (request === qqOptionsRequest)
-      message.error(getErrorMessage(error, '无法加载已加入的 QQ 群'))
+    if (request !== qqOptionsRequest) return
+    qqLoadError.value = `无法加载${target}：${getErrorMessage(error)}`
+    if (!editorOpen.value) message.error(qqLoadError.value)
   } finally {
     if (request === qqOptionsRequest) qqLoading.value = false
   }
@@ -352,6 +348,7 @@ function changePublishChannels(values?: unknown) {
     void loadQqOptions(form.qq_bot_id)
   } else {
     ++qqOptionsRequest
+    qqLoadError.value = ''
     qqLoading.value = false
     qqBots.value = []
     qqGroups.value = []
@@ -364,7 +361,7 @@ function changePublishChannels(values?: unknown) {
 function changeQqBot(botId: EntityId | null) {
   form.qq_bot_id = botId
   form.qq_group_openids = []
-  void loadQqGroups(botId)
+  return loadQqOptions(botId, false)
 }
 
 function setForm(task?: AiListenTask) {
@@ -1097,6 +1094,13 @@ onMounted(async () => {
           </div></a-form-item
         >
         <template v-if="form.auto_publish_channels.includes('qq')">
+          <a-alert v-if="qqLoadError" type="error" show-icon :message="qqLoadError">
+            <template #action>
+              <a-button size="small" @click="loadQqOptions(form.qq_bot_id, !qqBots.length)">
+                重新加载
+              </a-button>
+            </template>
+          </a-alert>
           <a-form-item label="QQ 机器人" required>
             <a-select
               v-model:value="form.qq_bot_id"
@@ -1117,7 +1121,7 @@ onMounted(async () => {
               v-model:value="form.qq_group_openids"
               mode="multiple"
               :loading="qqLoading"
-              :disabled="!form.qq_bot_id"
+              :disabled="!form.qq_bot_id || qqLoading || !!qqLoadError"
               :options="
                 qqGroups.map((group) => ({
                   label: group.name || group.group_openid,

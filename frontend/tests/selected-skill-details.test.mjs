@@ -267,3 +267,38 @@ test('listening task validates prompt-only selection and rejects inactive or exc
   state.form.skill_ids = Array.from({ length: 21 }, (_, index) => index + 1)
   assert.match(state.validate(), /1–20/)
 })
+
+test('选择 QQ 机器人时，群列表连接中断自动重试一次，保留任务内容', async (t) => {
+  const { state } = await setup(t, AiListenTasks)
+  state.setForm()
+  state.form.name = '测试任务'
+  const calls = []
+  globalThis.selectedSkillDetailsMocks.call = async (_, method, args) => {
+    calls.push([method, ...args])
+    if (method === 'bots') return [{ id: 1, is_enabled: true }]
+    if (calls.length === 2) throw Object.assign(new Error('断开'), { code: 'ERR_NETWORK' })
+    return [{ group_openid: 'group' }]
+  }
+  await state.loadQqOptions(null)
+  await state.changeQqBot(1)
+  await new Promise((resolve) => setTimeout(resolve, state.QQ_RETRY_DELAY_MS + 50))
+  assert.deepEqual(calls, [['bots'], ['joinedGroups', 1], ['joinedGroups', 1]])
+  assert.equal(state.qqGroups[0].group_openid, 'group')
+  assert.equal(state.qqLoadError, '')
+  assert.equal(state.form.name, '测试任务')
+})
+
+test('QQ 接口返回业务错误时不自动重试，可原地重新加载', async (t) => {
+  const { state } = await setup(t, AiListenTasks)
+  let count = 0
+  globalThis.selectedSkillDetailsMocks.call = async () => {
+    if (++count === 1) throw new Error('无权限')
+    return [{ id: 1 }]
+  }
+  await state.loadQqOptions(null)
+  assert.equal(count, 1)
+  assert.match(state.qqLoadError, /机器人列表.*无权限/)
+  await state.loadQqOptions(null)
+  assert.equal(state.qqLoadError, '')
+  assert.equal(state.qqBots.length, 1)
+})
