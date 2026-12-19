@@ -8,7 +8,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
- * AI 生成、智能体流式对话、Agent 流程编排与自动发布专用线程池配置类
+ * AI 生成与自动发布专用线程池配置类
  */
 @Configuration
 public class AiExecutorConfig {

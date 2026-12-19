@@ -52,7 +52,7 @@ async function submit() {
             <h1>让每一条重要信号，<br />先被<em>精准看见</em></h1>
             <p>
               采集、创作与多渠道分发收进同一个便当盒工作台。AI
-              帮你追踪动态、编排智能体流程、核对发布结果。
+              帮你追踪动态、生成文章草稿、核对发布结果。
             </p>
           </div>
         </div>
@@ -69,9 +69,9 @@ async function submit() {
               <em>动态轮询</em>
             </div>
             <div class="bento-dark-metric">
-              <small>创作与编排</small>
-              <b>Agent</b>
-              <em>SSE 流式</em>
+              <small>内容创作</small>
+              <b>AI 创作</b>
+              <em>自动成稿</em>
             </div>
             <div class="bento-dark-metric">
               <small>跨端分发</small>
@@ -90,7 +90,7 @@ async function submit() {
             <div class="bento-dark-task">
               <span class="dot" style="background: var(--color-chart-primary)" />
               <div class="bento-dark-task__main">
-                <strong>Skills 提示词编排、小红书与 QQ 群自动投递</strong>
+                <strong>Skills 提示词管理、小红书与 QQ 群自动投递</strong>
               </div>
               <span class="edition-mark">CONNECT</span>
             </div>
@@ -103,8 +103,8 @@ async function submit() {
             <span>独立轮询间隔与历史回填</span>
           </div>
           <div class="login-mini-feat" style="background: var(--bento-rose-bg)">
-            <strong>智能体工作台</strong>
-            <span>引用推文与节点流式成稿</span>
+            <strong>AI 创作工作台</strong>
+            <span>结合推文与提示词生成草稿</span>
           </div>
           <div class="login-mini-feat" style="background: var(--bento-mint-bg)">
             <strong>可靠分发对账</strong>
@@ -126,7 +126,7 @@ async function submit() {
             YOUR WORKSPACE · READY
           </span>
           <h2 id="login-title">欢迎回来</h2>
-          <p>登录管理员工作空间，继续编排你的内容情报流。</p>
+          <p>登录管理员工作空间，管理监听账号与文章。</p>
           <a-alert v-if="error" type="error" :message="error" show-icon class="error-banner" />
           <a-form :model="form" layout="vertical" @finish="submit">
             <a-form-item label="用户名" name="username"

@@ -12,8 +12,8 @@
 
     <artifactId>auto-x-ai</artifactId>
     <packaging>jar</packaging>
-    <name>Auto-X AI Creation, Articles &amp; Agents Module</name>
-    <description>AI 数据源、草稿创作、作者画像、文章与多渠道发布对账、智能体 SSE 对话及 Agent 节点流程编排模块</description>
+    <name>Auto-X AI Creation &amp; Articles Module</name>
+    <description>AI 数据源、草稿创作、作者画像、文章与多渠道发布对账模块</description>
 
     <dependencies>
         <dependency>

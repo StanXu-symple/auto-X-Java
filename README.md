@@ -1,6 +1,6 @@
 # Auto-X-Java（X Sentinel Java 17 + Vue 3 全栈版）
 
-基于 **Vue 3 + JDK 17 + Spring Boot 3.5 + Spring Cloud 2025 + Nacos 3 SDK + OpenFeign + PostgreSQL + MyBatis-Plus** 完整实现的 X（Twitter）公开账号监听、AI 深度创作、智能体流式对话、Agent 流程编排与小红书/QQ 多渠道分发管理平台。
+基于 **Vue 3 + JDK 17 + Spring Boot 3.5 + Spring Cloud 2025 + Nacos 3 SDK + OpenFeign + PostgreSQL + MyBatis-Plus** 完整实现的 X（Twitter）公开账号监听、AI 深度创作与小红书/QQ 多渠道分发管理平台。
 
 详细的架构规范、模块边界、面向接口编程要求与编码准则请查阅 [AGENTS.md](./AGENTS.md)。
 
@@ -8,7 +8,7 @@
 
 ## 一、架构与工程目录
 
-除小红书浏览器执行器保留为独立部署运行的微服务（`auto-x-xhs-worker`）外，原项目的认证中心、管理 API、X 轮询、Skill 管理、AI 创作与智能体、QQ 投递服务全部**去微服务化**，按业务职责拆分为清晰的 Maven Module，由 `auto-x-server` 统一聚合打包运行，且**首版已彻底去除监控模块**。
+除小红书浏览器执行器保留为独立部署运行的微服务（`auto-x-xhs-worker`）外，原项目的认证中心、管理 API、X 轮询、Skill 管理、AI 创作、QQ 投递服务全部**去微服务化**，按业务职责拆分为清晰的 Maven Module，由 `auto-x-server` 统一聚合打包运行，且**首版已彻底去除监控模块**。
 
 ```text
 auto-X-Java/
@@ -32,7 +32,7 @@ auto-X-Java/
 │   ├── auto-x-auth/              # 认证鉴权模块：Argon2id 密码哈希、JWT 会话持久化与吊销、鉴权拦截器
 │   ├── auto-x-poller/            # X 监听采集模块：官方 X API v2 / twscrape、动态轮询、原帖截图与仪表盘
 │   ├── auto-x-skill/             # 提示词与监听配置模块：自定义提示词、GitHub SKILL.md 导入、AI 监听任务与历史回填
-│   ├── auto-x-ai/                # AI 创作与智能体模块：AI 数据源、草稿生成、作者画像、文章与发布对账、智能体 SSE 对话、Agent 编排
+│   ├── auto-x-ai/                # AI 创作模块：AI 数据源、草稿生成、作者画像、文章与发布对账
 │   ├── auto-x-qq/                # QQ 渠道模块：腾讯 QQ 机器人、群目标、占位符、模板、定时任务与 Ed25519 Webhook 验签
 │   ├── auto-x-server/            # 主后端聚合可运行服务（端口 8200，注册 Nacos：xsentinel-backend）
 │   └── auto-x-xhs-worker/        # 小红书独立浏览器执行器微服务（端口 8006，注册 Nacos：xsentinel-xhs-worker）

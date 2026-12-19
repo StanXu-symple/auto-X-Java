@@ -190,7 +190,7 @@ onMounted(loadSource)
           </a-form-item>
           <a-form-item
             label="推理强度"
-            extra="与 AI 创作、智能体对话和工作流共用。可用档位取决于模型，不确定时选择「跟随模型默认」。"
+            extra="用于 AI 创作。可用档位取决于模型，不确定时选择「跟随模型默认」。"
           >
             <a-select v-model:value="form.reasoning_effort" :options="reasoningOptions" />
           </a-form-item>

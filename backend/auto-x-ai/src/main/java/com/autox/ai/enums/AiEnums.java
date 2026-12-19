@@ -3,7 +3,7 @@ package com.autox.ai.enums;
 import lombok.Getter;
 
 /**
- * AI 生成任务、文章发布、对账决策、智能体对话及 Agent 节点流程状态枚举集合
+ * AI 生成任务、文章发布、对账决策状态枚举集合
  */
 public final class AiEnums {
 
@@ -115,30 +115,6 @@ public final class AiEnums {
                 }
             }
             throw new IllegalArgumentException("不支持的对账决策: " + code);
-        }
-    }
-
-    @Getter
-    public enum AgentNodeTypeEnum {
-        CUSTOM("custom", "文本处理节点"),
-        ARTICLE("article", "文章生成/修订节点"),
-        REVIEW("review", "文章审核/评分节点");
-
-        private final String code;
-        private final String description;
-
-        AgentNodeTypeEnum(String code, String description) {
-            this.code = code;
-            this.description = description;
-        }
-
-        public static AgentNodeTypeEnum fromCode(String code) {
-            for (AgentNodeTypeEnum item : values()) {
-                if (item.code.equalsIgnoreCase(code)) {
-                    return item;
-                }
-            }
-            throw new IllegalArgumentException("不支持的 Agent 节点类型: " + code);
         }
     }
 }

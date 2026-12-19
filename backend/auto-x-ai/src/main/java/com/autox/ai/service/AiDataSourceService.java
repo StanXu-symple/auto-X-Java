@@ -24,7 +24,7 @@ public interface AiDataSourceService {
     void deleteDataSource();
 
     /**
-     * 获取当前已就绪数据源及已解密 API Key（供各 AI 生成、智能体对话与流程编排组件使用）
+     * 获取当前已就绪数据源及已解密 API Key（供 AI 生成组件使用）
      */
     ResolvedAiDataSource requireActiveDataSource();
 

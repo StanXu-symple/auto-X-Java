@@ -1,6 +1,5 @@
 package com.autox.ai.vo;
 
-import com.autox.skill.vo.SkillResponsesVO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * AI 数据源、生成任务、文章与发布对账、智能体对话及 Agent 流程响应视图对象集合
+ * AI 数据源、生成任务、文章与发布对账响应视图对象集合
  */
 public final class AiResponsesVO {
 
@@ -226,141 +225,5 @@ public final class AiResponsesVO {
         private String channel;
         private String publishStatus;
         private List<Long> deliveryIds;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AgentConversationVO {
-        private String id;
-        private String title;
-        private Instant createdAt;
-        private Instant updatedAt;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AgentTurnVO {
-        private String id;
-        private String conversationId;
-        private String requestId;
-        private Integer sequence;
-        private String content;
-        private List<Map<String, Object>> skillSnapshot;
-        private String status;
-        private Integer attempts;
-        private String reply;
-        private Map<String, Object> article;
-        private String error;
-        private String articleId;
-        private Instant createdAt;
-        private Instant updatedAt;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AgentConversationDetailVO {
-        private String id;
-        private String title;
-        private Instant createdAt;
-        private Instant updatedAt;
-        private List<AgentTurnVO> turns;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AgentNodeVO {
-        private Integer id;
-        private String name;
-        private String description;
-        private String nodeType;
-        private List<Integer> skillIds;
-        private Boolean isActive;
-        private Integer version;
-        private Instant createdAt;
-        private Instant updatedAt;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class AgentWorkflowVO {
-        private Integer id;
-        private String name;
-        private String description;
-        private List<Integer> nodeIds;
-        private List<AgentNodeVO> nodes;
-        private Boolean isActive;
-        private Integer version;
-        private Instant createdAt;
-        private Instant updatedAt;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class WorkflowRunVO {
-        private String id;
-        private Integer workflowId;
-        private String workflowName;
-        private Integer workflowVersion;
-        private String status;
-        private Integer currentPosition;
-        private String error;
-        private Long articleId;
-        private String inputText;
-        private Instant createdAt;
-        private Instant updatedAt;
-        private Instant completedAt;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class WorkflowStepRunVO {
-        private Integer position;
-        private String nodeName;
-        private String nodeType;
-        private String status;
-        private Integer attempts;
-        private Map<String, Object> output;
-        private Map<String, Object> usage;
-        private String error;
-        private Instant startedAt;
-        private Instant completedAt;
-    }
-
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class WorkflowRunDetailVO {
-        private String id;
-        private Integer workflowId;
-        private String workflowName;
-        private Integer workflowVersion;
-        private String status;
-        private Integer currentPosition;
-        private String error;
-        private Long articleId;
-        private String inputText;
-        private Map<String, Object> sourceSnapshot;
-        private boolean sourceChanged;
-        private Map<String, Object> workflowSnapshot;
-        private Map<String, Object> configSnapshot;
-        private List<WorkflowStepRunVO> steps;
-        private Instant createdAt;
-        private Instant updatedAt;
-        private Instant completedAt;
     }
 }

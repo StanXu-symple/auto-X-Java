@@ -46,8 +46,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
       title="仪表盘"
       description="监听采集、轮询实时脉搏与内容工作台全链路概览"
       ><template #actions
-        ><RouterLink to="/agent-chat"
-          ><a-button type="primary">智能体对话 <ArrowRightOutlined /></a-button></RouterLink
+        ><RouterLink to="/ai-writing"
+          ><a-button type="primary">AI 创作 <ArrowRightOutlined /></a-button></RouterLink
         ><a-button :loading="refreshing" @click="load(true)"
           ><ReloadOutlined /> 刷新数据</a-button
         ></template
@@ -192,8 +192,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
                     <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />
                   </svg>
                 </div>
-                <h3>AI 创作与流程编排</h3>
-                <p>沉淀作者画像、管理提示词 Skills，驱动多节点智能体自动成稿。</p>
+                <h3>AI 创作与提示词</h3>
+                <p>结合作者画像和提示词，从采集的推文生成文章草稿。</p>
               </div>
               <span class="bento-feat-card__cta">前往 AI 创作 <ArrowRightOutlined /></span>
             </RouterLink>

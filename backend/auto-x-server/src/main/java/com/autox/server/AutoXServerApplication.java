@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Auto-X 主后端聚合服务启动入口
- * 聚合原认证中心、管理后台、X 轮询、Skills 管理、AI 创作与智能体编排、QQ 推送模块为单一进程，
+ * 聚合原认证中心、管理后台、X 轮询、Skills 管理、AI 创作、QQ 推送模块为单一进程，
  * 通过 Nacos 3 注册发现与 OpenFeign 协同独立运行的 auto-x-xhs-worker 浏览器执行服务
  */
 @SpringBootApplication(scanBasePackages = {

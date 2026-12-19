@@ -385,11 +385,6 @@ button {
   outline: none;
 }
 
-.console-content.agent-content {
-  padding-top: var(--bento-gap);
-  padding-bottom: var(--bento-gap);
-}
-
 .content-footer {
   display: flex;
   align-items: center;

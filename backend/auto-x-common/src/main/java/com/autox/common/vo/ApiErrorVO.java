@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * 统一 API 错误响应对象
- * 同时兼容前端 Axios getErrorMessage、fetch SSE 错误解析及特定错误码（如 qq_placeholder_in_use）判定
+ * 同时兼容前端 Axios getErrorMessage及特定错误码（如 qq_placeholder_in_use）判定
  */
 @Data
 @NoArgsConstructor

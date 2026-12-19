@@ -1,14 +1,13 @@
 package com.autox.ai.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * AI 数据源、生成任务、文章发布对账、小红书操作、智能体对话及 Agent 流程请求 DTO 集合
+ * AI 数据源、生成任务、文章发布对账、小红书操作请求 DTO 集合
  */
 public final class AiRequestsDTO {
 
@@ -122,60 +121,5 @@ public final class AiRequestsDTO {
         private String content;
 
         private List<String> images;
-    }
-
-    @Data
-    public static class AgentChatSendMessageDTO {
-        @NotBlank(message = "消息请求 ID 不能为空")
-        private String requestId;
-
-        @NotBlank(message = "消息内容不能为空")
-        private String content;
-
-        private List<Integer> skillIds;
-    }
-
-    @Data
-    public static class AgentNodeSaveDTO {
-        @NotBlank(message = "节点名称不能为空")
-        private String name;
-
-        private String description;
-
-        @NotBlank(message = "节点类型不能为空")
-        private String nodeType;
-
-        private List<Integer> skillIds;
-        private Boolean isActive = Boolean.TRUE;
-        private Integer version;
-    }
-
-    @Data
-    public static class AgentWorkflowSaveDTO {
-        @NotBlank(message = "流程名称不能为空")
-        private String name;
-
-        private String description;
-        private List<Integer> nodeIds;
-        private Boolean isActive = Boolean.TRUE;
-        private Integer version;
-    }
-
-    @Data
-    public static class AgentWorkflowRunCreateDTO {
-        @NotNull(message = "流程 ID 不能为空")
-        private Integer workflowId;
-
-        private Integer workflowVersion;
-
-        @NotBlank(message = "运行请求 ID 不能为空")
-        private String requestId;
-
-        @NotBlank(message = "任务输入要求不能为空")
-        private String inputText;
-
-        private Long articleId;
-        private Integer articleRevision;
-        private String tweetId;
     }
 }

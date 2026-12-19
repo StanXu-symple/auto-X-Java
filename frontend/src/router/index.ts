@@ -51,28 +51,10 @@ const router = createRouter({
           redirect: (to) => ({ path: '/data-sources', query: { ...to.query, tab: 'ai' }, hash: to.hash }),
         },
         {
-          path: 'agent-chat',
-          name: 'agent-chat',
-          component: () => import('@/views/AgentChatView.vue'),
-          meta: { title: '智能体对话', description: '关联提示词与 Skills，通过对话创作文章' },
-        },
-        {
           path: 'ai-writing',
           name: 'ai-writing',
           component: () => import('@/views/AiWritingView.vue'),
           meta: { title: 'AI 创作', description: '把监听内容转化为可编辑、可发布的创作草稿' },
-        },
-        {
-          path: 'agent-nodes',
-          name: 'agent-nodes',
-          component: () => import('@/views/AgentNodesView.vue'),
-          meta: { title: 'Agent 节点管理', description: '将提示词与 Skills 组成可复用的 Agent 节点' },
-        },
-        {
-          path: 'agent-workflows',
-          name: 'agent-workflows',
-          component: () => import('@/views/AgentWorkflowsView.vue'),
-          meta: { title: 'Agent 流程编排', description: '将 Agent 节点串成有序执行流程' },
         },
         {
           path: 'skills',

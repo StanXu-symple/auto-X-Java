@@ -145,10 +145,10 @@ class AiDataSourceTest {
     }
 
     @Test
-    void streamingAndFallbackHonorEffort() {
+    void fallbackHonorsEffort() {
         respond("/responses", 404, "{}");
         respond("/chat/completions", 200, "{\"choices\":[{\"message\":{\"content\":\"{}\"}}]}");
-        client.streamJsonObject(completion("high"), null);
+        client.generateJsonObject(completion("high"));
         assertEquals("high", payloads.get("/responses").at("/reasoning/effort").asText());
         assertEquals("high", payloads.get("/chat/completions").path("reasoning_effort").asText());
     }

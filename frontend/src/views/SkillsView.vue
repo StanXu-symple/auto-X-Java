@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
               <span class="toolbar__hint">{{
                 activeTab === 'skill'
                   ? 'GitHub Skills 按导入来源分组，点击名称或箭头展开'
-                  : '手动编写或用 AI 生成提示词，在创作与 Agent 节点中按需使用'
+                  : '手动编写或用 AI 生成提示词，在 AI 创作中按需使用'
               }}</span>
             </div>
             <span class="toolbar__hint">共 {{ visibleSkills.length }} 条 {{ resourceLabel }}</span>

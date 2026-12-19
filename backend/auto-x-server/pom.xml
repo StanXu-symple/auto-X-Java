@@ -13,7 +13,7 @@
     <artifactId>auto-x-server</artifactId>
     <packaging>jar</packaging>
     <name>Auto-X Main Server</name>
-    <description>主后端可运行聚合服务：整合认证、轮询、Skills、AI 创作与智能体、QQ 渠道模块，基于 Nacos 3 与 OpenFeign 协同小红书独立执行器</description>
+    <description>主后端可运行聚合服务：整合认证、轮询、Skills、AI 创作、QQ 渠道模块，基于 Nacos 3 与 OpenFeign 协同小红书独立执行器</description>
 
     <dependencies>
         <dependency>

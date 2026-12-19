@@ -33,7 +33,7 @@ public interface AiSkillService {
     PaginatedVO<SkillResponsesVO.AiSkillVO> listSkills(int page, int pageSize, Boolean active, String contentType);
 
     /**
-     * 按管理员指定的 ID 顺序解析并校验全部启用的提示词或 Skills（供 AI 草稿生成、对话与 Agent 节点冻结快照调用）
+     * 按管理员指定的 ID 顺序解析并校验全部启用的提示词或 Skills（供 AI 草稿生成冻结快照调用）
      */
     List<AiSkillEntity> resolveActiveSkillsInOrder(List<Integer> orderedSkillIds);
 

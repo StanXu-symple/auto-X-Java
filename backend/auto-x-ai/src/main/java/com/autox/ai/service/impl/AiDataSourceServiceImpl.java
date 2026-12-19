@@ -81,7 +81,7 @@ public class AiDataSourceServiceImpl implements AiDataSourceService {
         entity.setVersion(1);
         entity.setCreatedAt(now);
         entity.setUpdatedAt(now);
-        // 与创作、对话和工作流共用同一份推理设置，在同一个事务中保存。
+        // 与 AI 创作共用推理设置，在同一个事务中保存。
         if (request.getReasoningEffort() != null) {
             var settings = new SkillRequestsDTO.AiSettingUpdateDTO();
             settings.setReasoningEffort(ReasoningEffortEnum.fromCode(request.getReasoningEffort()).getCode());

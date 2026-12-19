@@ -66,7 +66,7 @@ onMounted(() => {
           <span class="sider-live">引擎就绪</span>
           <span class="edition-mark">AX · 04</span>
         </div>
-        <span class="small-brand">模块化监听、智能体编排与多渠道分发</span>
+        <span class="small-brand">模块化监听、AI 创作与多渠道分发</span>
       </div>
     </a-layout-sider>
     <a-layout class="console-main">
@@ -102,7 +102,6 @@ onMounted(() => {
         ><main
           id="main-content"
           class="console-content"
-          :class="{ 'agent-content': route.name === 'agent-chat' }"
           tabindex="-1"
         >
           <RouterView />

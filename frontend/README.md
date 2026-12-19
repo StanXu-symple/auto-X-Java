@@ -1,6 +1,6 @@
 # Auto-X Console
 
-Auto-X 的 Vue 3 管理控制台，用于管理 X/Twitter 监听账号、查看采集内容与轮询记录、AI 创作与智能体编排，以及 QQ 机器人与小红书多渠道发布。
+Auto-X 的 Vue 3 管理控制台，用于管理 X/Twitter 监听账号、查看采集内容与轮询记录、AI 创作，以及 QQ 机器人与小红书多渠道发布。
 
 ## 技术栈
 
@@ -38,7 +38,7 @@ npm run preview     # 预览生产构建
 
 ## Docker
 
-`Dockerfile` 使用 Node 22 构建静态资源，并通过 Nginx 80 端口提供服务。Nginx 将 `/api/` 与 `/qq/webhook` 反向代理到 `backend:8200`，对 `/api/v1/agent-chat/` 关闭 SSE 缓冲，并为 Vue Router 配置了 SPA fallback。
+`Dockerfile` 使用 Node 22 构建静态资源，并通过 Nginx 80 端口提供服务。Nginx 将 `/api/` 与 `/qq/webhook` 反向代理到 `backend:8200`，并为 Vue Router 配置了 SPA fallback。
 
 ```bash
 docker build -t x-sentinel-frontend .
