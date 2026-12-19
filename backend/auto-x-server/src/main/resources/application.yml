@@ -10,6 +10,12 @@ spring:
   config:
     import:
       - optional:nacos:${NACOS_CONFIG_DATA_ID:x-sentinel-config.json}?group=${NACOS_CONFIG_GROUP:X_SENTINEL}
+  # 镜像更新不会重新执行 PostgreSQL 首次建库脚本，启动时按顺序执行幂等增量迁移。
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:db/migrations/001_listen_task_screenshot.sql
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://${POSTGRES_HOST:127.0.0.1}:${POSTGRES_PORT:5432}/${POSTGRES_DB:xsentinel}

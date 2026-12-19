@@ -79,6 +79,10 @@ docker compose --env-file .env.external \
   up -d backend xhs-worker frontend
 ```
 
+**更新已有部署**：使用 `bash kejilion.sh app auto-x-java` 的菜单 2 更新时，无需重建数据库。主服务启动时按 `application.yml` 中的 `spring.sql.init.schema-locations` 顺序执行[幂等增量脚本](backend/auto-x-server/src/main/resources/db/migrations/)，执行失败时停止启动。后续新增迁移需同时更新此列表和新库的 `sql/schema.sql`。
+
+若应用数据库账号没有改表权限，请先由表所有者按顺序执行对应脚本，再为主服务容器设置 `SPRING_SQL_INIT_MODE=never`。此模式下后续升级也需手动迁移。
+
 ### 3. 将 `xhs-worker` 拆分部署至独立浏览器服务器节点
 
 在核心节点仅启动 `backend` 与 `frontend`：

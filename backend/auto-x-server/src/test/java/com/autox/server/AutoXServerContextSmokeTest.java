@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
                 "autox.poller.scheduler-enabled=false",
                 "autox.ai.scheduler-enabled=false",
                 "autox.qq.scheduler-enabled=false",
+                "spring.sql.init.mode=never",
                 "spring.datasource.hikari.initialization-fail-timeout=-1"
         }
 )
