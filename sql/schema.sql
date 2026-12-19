@@ -300,6 +300,7 @@ CREATE TABLE IF NOT EXISTS ai_listen_tasks (
     all_monitored_users BOOLEAN NOT NULL DEFAULT FALSE,
     listen_mode VARCHAR(16) NOT NULL DEFAULT 'original',
     auto_publish_channels JSONB NOT NULL DEFAULT '[]'::jsonb,
+    screenshot_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     qq_bot_id INTEGER NULL REFERENCES qq_bot_accounts (id) ON DELETE SET NULL,
     qq_group_openids JSONB NOT NULL DEFAULT '[]'::jsonb,
     feature_code VARCHAR(64) NOT NULL DEFAULT 'article_generation',

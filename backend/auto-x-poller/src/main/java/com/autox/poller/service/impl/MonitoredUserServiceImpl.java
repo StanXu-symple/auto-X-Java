@@ -14,15 +14,12 @@ import com.autox.poller.dto.MonitoredUserUpdateDTO;
 import com.autox.poller.entity.MonitoredUserEntity;
 import com.autox.poller.entity.PollingLogEntity;
 import com.autox.poller.entity.TweetEntity;
-import com.autox.poller.entity.TweetScreenshotEntity;
 import com.autox.poller.enums.MonitoredUserStatusEnum;
 import com.autox.poller.enums.PollRunStatusEnum;
 import com.autox.poller.enums.PollTriggerEnum;
-import com.autox.poller.enums.ScreenshotStatusEnum;
 import com.autox.poller.mapper.MonitoredUserMapper;
 import com.autox.poller.mapper.PollingLogMapper;
 import com.autox.poller.mapper.TweetMapper;
-import com.autox.poller.mapper.TweetScreenshotMapper;
 import com.autox.poller.service.AppSettingService;
 import com.autox.poller.service.MonitoredUserService;
 import com.autox.poller.service.XSourceCredentialService;
@@ -57,7 +54,7 @@ import static com.autox.poller.config.PollerExecutorConfig.POLLER_TASK_EXECUTOR_
  * 3. 分页高水位安全推进：单次轮询最多拉取 MAX_PAGES_PER_POLL_RUN 页；若仍有 nextToken 未读完，
  *    将 paginationToken 与本轮 newestId 暂存，仅当所有分页补齐后才正式推进 lastTweetId，杜绝漏采中间推文。
  * 4. 幂等入库与下游分发：基于 tweets.tweet_id 唯一约束执行 ON CONFLICT DO NOTHING，仅针对真正新入库的推文
- *    创建原帖截图任务并通过 ApplicationEventPublisher 发布 NewTweetsIngestedEvent 领域事件，单向通知 AI 与 QQ 模块。
+ *    通过 ApplicationEventPublisher 发布 NewTweetsIngestedEvent 领域事件，单向通知 AI 与 QQ 模块。
  */
 @Slf4j
 @Service
@@ -66,7 +63,6 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
     private final MonitoredUserMapper monitoredUserMapper;
     private final TweetMapper tweetMapper;
     private final PollingLogMapper pollingLogMapper;
-    private final TweetScreenshotMapper screenshotMapper;
     private final AppSettingService appSettingService;
     private final XSourceCredentialService credentialService;
     private final ApplicationEventPublisher eventPublisher;
@@ -75,7 +71,6 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
     public MonitoredUserServiceImpl(MonitoredUserMapper monitoredUserMapper,
                                     TweetMapper tweetMapper,
                                     PollingLogMapper pollingLogMapper,
-                                    TweetScreenshotMapper screenshotMapper,
                                     AppSettingService appSettingService,
                                     XSourceCredentialService credentialService,
                                     ApplicationEventPublisher eventPublisher,
@@ -83,7 +78,6 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         this.monitoredUserMapper = monitoredUserMapper;
         this.tweetMapper = tweetMapper;
         this.pollingLogMapper = pollingLogMapper;
-        this.screenshotMapper = screenshotMapper;
         this.appSettingService = appSettingService;
         this.credentialService = credentialService;
         this.eventPublisher = eventPublisher;
@@ -375,7 +369,6 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
                         int affected = tweetMapper.insertTweetIdempotent(tweetEntity);
                         if (affected > 0) {
                             insertedCount++;
-                            enqueueScreenshotForTweet(account.getUsername(), tweetEntity);
                             newlyIngestedEvents.add(IngestedTweetEventDTO.builder()
                                     .tweetDbId(tweetEntity.getId())
                                     .tweetId(tweetEntity.getTweetId())
@@ -520,20 +513,6 @@ public class MonitoredUserServiceImpl implements MonitoredUserService {
         } catch (Exception ex) {
             log.error("发布新推文入库领域事件异常: count={}", newlyIngestedEvents.size(), ex);
         }
-    }
-
-    private void enqueueScreenshotForTweet(String username, TweetEntity tweet) {
-        Instant now = Instant.now();
-        TweetScreenshotEntity screenshot = new TweetScreenshotEntity();
-        screenshot.setTweetId(tweet.getTweetId());
-        screenshot.setStatus(ScreenshotStatusEnum.PENDING.getCode());
-        screenshot.setAttempts(0);
-        screenshot.setNextAttemptAt(now);
-        screenshot.setAuthorUsername(username);
-        screenshot.setCanonicalUrl("https://x.com/" + username + "/status/" + tweet.getTweetId());
-        screenshot.setCreatedAt(now);
-        screenshot.setUpdatedAt(now);
-        screenshotMapper.insertPendingIfAbsent(screenshot);
     }
 
     private TweetEntity buildTweetEntity(Integer monitoredUserId, XDataSourceClient.FetchedTweetItem item) {

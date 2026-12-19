@@ -131,6 +131,7 @@ public final class SkillResponsesVO {
         private List<Integer> skillIds;
         private List<AiSkillVO> skills;
         private List<String> autoPublishChannels;
+        private Boolean screenshotEnabled;
         private Integer qqBotId;
         private List<String> qqGroupOpenids;
         private String featureCode;

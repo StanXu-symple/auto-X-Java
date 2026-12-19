@@ -182,24 +182,36 @@ public class TweetServiceImpl implements TweetService {
     }
 
     @Override
+    public void enqueueScreenshotIfAbsent(TweetEntity tweet) {
+        // 多个监听任务可能同时命中同一推文，由数据库唯一键保证只创建一次。
+        screenshotMapper.insertPendingIfAbsent(newPendingScreenshot(tweet, Instant.now()));
+    }
+
+    private TweetScreenshotEntity newPendingScreenshot(TweetEntity tweet, Instant now) {
+        String tweetId = tweet.getTweetId();
+        MonitoredUserEntity user = monitoredUserMapper.selectById(tweet.getMonitoredUserId());
+        String username = user != null ? user.getUsername() : "x";
+        TweetScreenshotEntity record = new TweetScreenshotEntity();
+        record.setTweetId(tweetId);
+        record.setStatus(ScreenshotStatusEnum.PENDING.getCode());
+        record.setAttempts(0);
+        record.setNextAttemptAt(now);
+        record.setAuthorUsername(username);
+        record.setCanonicalUrl("https://x.com/" + username + "/status/" + tweetId);
+        record.setCreatedAt(now);
+        record.setUpdatedAt(now);
+        return record;
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public TweetVO.TweetScreenshotVO enqueueOrRetryScreenshot(String tweetId) {
         TweetEntity tweet = getRequiredEntityByTweetId(tweetId);
-        MonitoredUserEntity user = monitoredUserMapper.selectById(tweet.getMonitoredUserId());
-        String username = user != null ? user.getUsername() : "x";
         Instant now = Instant.now();
 
         TweetScreenshotEntity record = screenshotMapper.selectById(tweetId);
         if (record == null) {
-            record = new TweetScreenshotEntity();
-            record.setTweetId(tweetId);
-            record.setStatus(ScreenshotStatusEnum.PENDING.getCode());
-            record.setAttempts(0);
-            record.setNextAttemptAt(now);
-            record.setAuthorUsername(username);
-            record.setCanonicalUrl("https://x.com/" + username + "/status/" + tweetId);
-            record.setCreatedAt(now);
-            record.setUpdatedAt(now);
+            record = newPendingScreenshot(tweet, now);
             screenshotMapper.insert(record);
         } else if (!ScreenshotStatusEnum.RUNNING.getCode().equals(record.getStatus())) {
             record.setStatus(ScreenshotStatusEnum.PENDING.getCode());

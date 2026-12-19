@@ -8,6 +8,8 @@ import java.util.Map;
  */
 public final class SkillConstants {
 
+    public static final String SCREENSHOT_ENABLED = "screenshot_enabled";
+
     private SkillConstants() {
     }
 

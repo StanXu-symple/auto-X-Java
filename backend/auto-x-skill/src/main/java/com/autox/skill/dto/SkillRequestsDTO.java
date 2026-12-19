@@ -70,6 +70,7 @@ public final class SkillRequestsDTO {
         private String listenMode;
         private List<Integer> skillIds;
         private List<String> autoPublishChannels;
+        private Boolean screenshotEnabled;
         private Integer qqBotId;
         private List<String> qqGroupOpenids;
         private Integer initialSyncDays;

@@ -302,3 +302,16 @@ test('QQ 接口返回业务错误时不自动重试，可原地重新加载', as
   assert.equal(state.qqLoadError, '')
   assert.equal(state.qqBots.length, 1)
 })
+
+test('监听任务截图默认关闭，编辑回显并在切换任务时重置', async (t) => {
+  const { state } = await setup(t, AiListenTasks)
+  state.setForm()
+  assert.equal(state.payload().screenshot_enabled, false)
+  state.form.screenshot_enabled = true
+  const saved = state.payload()
+  assert.equal(saved.screenshot_enabled, true)
+  state.setForm({ ...saved, id: 7 })
+  assert.equal(state.form.screenshot_enabled, true)
+  state.setForm({ id: 8 })
+  assert.equal(state.payload().screenshot_enabled, false)
+})

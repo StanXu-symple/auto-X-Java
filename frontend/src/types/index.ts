@@ -704,6 +704,7 @@ export interface AiListenTaskPayload {
   listen_mode: AiListenMode
   skill_ids: EntityId[]
   auto_publish_channels: AiListenPublishChannel[]
+  screenshot_enabled: boolean
   qq_bot_id: EntityId | null
   qq_group_openids: string[]
   initial_sync_days: number
@@ -742,6 +743,7 @@ export interface AiListenTask {
   listen_mode: AiListenMode
   skill_ids: EntityId[]
   auto_publish_channels: AiListenPublishChannel[]
+  screenshot_enabled: boolean
   qq_bot_id: EntityId | null
   qq_group_openids: string[]
   initial_sync_days: number
